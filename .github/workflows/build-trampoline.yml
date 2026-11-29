@@ -1,19 +1,10 @@
 name: Multi-OS Trampoline Build (6 OS/Arch)
 
-run-name: "build-trampoline-${{ github.event.client_payload.correlation_id || inputs.correlation_id || github.run_id }}"
+run-name: "build-trampoline-${{ github.event.client_payload.correlation_id || github.run_id }}"
 
 permissions: {}
 
 on:
-  workflow_dispatch:
-    inputs:
-      ref:
-        description: "Branche ou commit Git cible sur GitLab"
-        required: false
-        default: "main"
-      correlation_id:
-        description: "Identifiant de corrélation unique (optionnel)"
-        required: false
   repository_dispatch:
     types: [build-trampoline]
 
@@ -69,7 +60,7 @@ jobs:
       - name: Identifier et valider la référence Git
         shell: bash
         env:
-          INPUT_REF: ${{ github.event.client_payload.ref || inputs.ref || 'main' }}
+          INPUT_REF: ${{ github.event.client_payload.ref || 'main' }}
         run: |
           if [[ ! "$INPUT_REF" =~ ^[A-Za-z0-9._/][A-Za-z0-9._/-]*$ ]] || [[ "$INPUT_REF" == *".."* ]]; then
             echo "Référence Git invalide : $INPUT_REF" >&2

@@ -1483,6 +1483,115 @@ def run_test_for_current_os(package_dir: Path) -> bool:
         probe_cwd.mkdir(exist_ok=True)
         probe_env = _build_sanitized_probe_env()
 
+        enforce_manifest = os.environ.get("AUDIT_ENFORCE_MANIFEST_PROBES", "").strip() == "1"
+        audit_result_path = os.environ.get("AUDIT_RESULT_JSON", "").strip()
+
+        def _write_audit_result(v_ok: Optional[bool], h_ok: Optional[bool], err_msg: str = "") -> None:
+            if not audit_result_path:
+                return
+            import json as _json
+            Path(audit_result_path).write_text(
+                _json.dumps({"version_ok": v_ok, "help_ok": h_ok, "error": err_msg}, ensure_ascii=False),
+                encoding="utf-8",
+            )
+
+        def _run_probe_list(probe_candidates: List[Tuple[List[str], str]]) -> Tuple[bool, int, str]:
+            local_rc = -1
+            local_err = ""
+            for idx, (probe_args, kind) in enumerate(probe_candidates):
+                probe_timeout = 45 if (idx == 0 and suffix.lower() in (".cmd", ".bat")) else (25 if idx == 0 else 15)
+                cmd = _build_probe_cmd(direct_bin, suffix, probe_args)
+                try:
+                    rc, out_txt, err_txt = _run_bounded_command(
+                        cmd,
+                        timeout=probe_timeout,
+                        cwd=probe_cwd,
+                        env=probe_env,
+                    )
+                except subprocess.TimeoutExpired as exc:
+                    raw_out = exc.output or b""
+                    raw_err = exc.stderr or b""
+                    out_len = len(raw_out) if isinstance(raw_out, (bytes, str)) else 0
+                    err_len = len(raw_err) if isinstance(raw_err, (bytes, str)) else 0
+                    print(
+                        f"  [!] Sonde {' '.join(probe_args)} expirée après {probe_timeout}s "
+                        f"(out={out_len}o, err={err_len}o), passage à la sonde suivante..."
+                    )
+                    local_rc = -1
+                    local_err = f"Timeout ({probe_timeout}s) sur {' '.join(probe_args)}"
+                    continue
+                local_rc = rc
+                diag = (err_txt.strip() or out_txt.strip())[:400]
+                if diag:
+                    local_err = diag
+                combined = (out_txt + "\n" + err_txt).strip()
+                combined_low = combined.lower()
+                if "was unexpected at this time" in combined_low or "is not recognized" in combined_low:
+                    continue
+                if kind == "version" and (rc == 0 or "version" in combined_low):
+                    print(f"  [+] SUCCÈS : Binaire exécuté avec succès !\n  -> Sortie : {out_txt.strip()[:100]}")
+                    return True, local_rc, ""
+                if kind == "help" and rc in (0, 1) and combined != "":
+                    print(f"  [+] SUCCÈS : Commande d'aide ({' '.join(probe_args)}) validée avec succès.")
+                    return True, local_rc, ""
+                if kind == "subcmd_version" and rc == 0:
+                    preview = out_txt.strip()[:100] or err_txt.strip()[:100]
+                    print(f"  [+] SUCCÈS : Sous-commande 'version' validée !\n  -> Sortie : {preview}")
+                    return True, local_rc, ""
+            return False, local_rc, local_err
+
+        if enforce_manifest:
+            chk_ver_raw = os.environ.get("AUDIT_CHECK_VERSION", "").strip()
+            chk_hlp_raw = os.environ.get("AUDIT_CHECK_HELP", "").strip()
+            require_ver = bool(chk_ver_raw) or (not chk_ver_raw and not chk_hlp_raw)
+            require_hlp = bool(chk_hlp_raw) or (not chk_ver_raw and not chk_hlp_raw)
+
+            ver_probes: List[Tuple[List[str], str]] = []
+            hlp_probes: List[Tuple[List[str], str]] = []
+            if chk_ver_raw:
+                p_ver = _extract_safe_custom_probe(chk_ver_raw, target_binary.stem, extra_stems=declared_aliases)
+                if p_ver is not None:
+                    ver_probes.append(p_ver)
+            if not ver_probes and require_ver:
+                ver_probes = [(["--version"], "version"), (["version"], "subcmd_version"), (["-version"], "version")]
+
+            if chk_hlp_raw:
+                p_hlp = _extract_safe_custom_probe(chk_hlp_raw, target_binary.stem, extra_stems=declared_aliases)
+                if p_hlp is not None:
+                    hlp_probes.append(p_hlp)
+            if not hlp_probes and require_hlp:
+                hlp_probes = [(["--help"], "help"), (["-h"], "help")]
+
+            print(f"[4/4] Audit strict hors PATH : {direct_bin} (require_version={require_ver}, require_help={require_hlp})...")
+            if current_system != "windows":
+                os.chmod(direct_bin, 0o755)
+
+            try:
+                v_ok: Optional[bool] = None
+                h_ok: Optional[bool] = None
+                errs: List[str] = []
+                if require_ver:
+                    ok_v, rc_v, err_v = _run_probe_list(ver_probes)
+                    v_ok = ok_v
+                    if not ok_v:
+                        errs.append(f"version KO (code {rc_v}): {err_v}")
+                if require_hlp:
+                    ok_h, rc_h, err_h = _run_probe_list(hlp_probes)
+                    h_ok = ok_h
+                    if not ok_h:
+                        errs.append(f"help KO (code {rc_h}): {err_h}")
+                if errs:
+                    msg_all = " | ".join(errs)
+                    _write_audit_result(v_ok, h_ok, msg_all)
+                    print(f"[ERREUR] Échec audit strict : {msg_all}", file=sys.stderr)
+                    return False
+                _write_audit_result(v_ok, h_ok, "")
+                return _finalize_with_uninstall(True)
+            except Exception as e:
+                _write_audit_result(False if require_ver else None, False if require_hlp else None, str(e))
+                print(f"[ERREUR] Exception lors de l'audit strict : {e}", file=sys.stderr)
+                return False
+
         probes: List[Tuple[List[str], str]] = []
         custom_probe = _extract_safe_custom_probe(
             os.environ.get("CHECK_CMD", ""),
@@ -1506,53 +1615,7 @@ def run_test_for_current_os(package_dir: Path) -> bool:
             os.chmod(direct_bin, 0o755)
 
         try:
-            last_rc = -1
-            last_err = ""
-            probe_ok = False
-            for idx, (probe_args, kind) in enumerate(probes):
-                probe_timeout = 45 if (idx == 0 and suffix.lower() in (".cmd", ".bat")) else (25 if idx == 0 else 15)
-                cmd = _build_probe_cmd(direct_bin, suffix, probe_args)
-                try:
-                    rc, out_txt, err_txt = _run_bounded_command(
-                        cmd,
-                        timeout=probe_timeout,
-                        cwd=probe_cwd,
-                        env=probe_env,
-                    )
-                except subprocess.TimeoutExpired as exc:
-                    raw_out = exc.output or b""
-                    raw_err = exc.stderr or b""
-                    out_len = len(raw_out) if isinstance(raw_out, (bytes, str)) else 0
-                    err_len = len(raw_err) if isinstance(raw_err, (bytes, str)) else 0
-                    print(
-                        f"  [!] Sonde {' '.join(probe_args)} expirée après {probe_timeout}s "
-                        f"(out={out_len}o, err={err_len}o), passage à la sonde suivante..."
-                    )
-                    last_rc = -1
-                    last_err = f"Timeout ({probe_timeout}s) sur {' '.join(probe_args)}"
-                    continue
-                last_rc = rc
-                diag = (err_txt.strip() or out_txt.strip())[:400]
-                if diag:
-                    last_err = diag
-                combined = (out_txt + "\n" + err_txt).strip()
-                combined_low = combined.lower()
-                if "was unexpected at this time" in combined_low or "is not recognized" in combined_low:
-                    continue
-                if kind == "version" and (rc == 0 or "version" in combined_low):
-                    print(f"  [+] SUCCÈS : Binaire exécuté avec succès !\n  -> Sortie : {out_txt.strip()[:100]}")
-                    probe_ok = True
-                    break
-                if kind == "help" and rc in (0, 1) and combined != "":
-                    print(f"  [+] SUCCÈS : Commande d'aide ({' '.join(probe_args)}) validée avec succès.")
-                    probe_ok = True
-                    break
-                if kind == "subcmd_version" and rc == 0:
-                    preview = out_txt.strip()[:100] or err_txt.strip()[:100]
-                    print(f"  [+] SUCCÈS : Sous-commande 'version' validée !\n  -> Sortie : {preview}")
-                    probe_ok = True
-                    break
-
+            probe_ok, last_rc, last_err = _run_probe_list(probes)
             if not probe_ok:
                 print(f"[ERREUR] Échec de l'exécution (code {last_rc}) : {last_err.strip()}", file=sys.stderr)
                 return False

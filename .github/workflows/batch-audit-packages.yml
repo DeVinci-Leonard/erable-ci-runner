@@ -1,0 +1,331 @@
+name: Batch Audit CLI Packages (100 per Run)
+
+run-name: "batch-audit-${{ inputs.packages || 'all' }}-offset-${{ inputs.offset || '0' }}"
+
+permissions: {}
+
+on:
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: "Liste de paquets (ex: bat,fd,ripgrep) ou 'all'"
+        required: true
+        default: "all"
+      buckets:
+        description: "Buckets CLI autorisés (gui et fonts exclus)"
+        required: false
+        default: "main,community,commercial"
+      offset:
+        description: "Index de départ du batch"
+        required: false
+        default: "0"
+      batch_size:
+        description: "Taille du lot (max 100)"
+        required: false
+        default: "100"
+
+jobs:
+  prepare:
+    name: Prepare Batch (offset ${{ inputs.offset || '0' }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    outputs:
+      total_packages: ${{ steps.resolve.outputs.total_packages }}
+      batch_count: ${{ steps.resolve.outputs.batch_count }}
+      has_next: ${{ steps.resolve.outputs.has_next }}
+      next_offset: ${{ steps.resolve.outputs.next_offset }}
+      matrix_json: ${{ steps.resolve.outputs.matrix_json }}
+      buckets_csv: ${{ steps.resolve.outputs.buckets_csv }}
+    steps:
+      - name: Checkout runner scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            runner/batch_audit.py
+            runner/validate.py
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Clone authorized buckets (main, community, commercial)
+        shell: bash
+        run: |
+          mkdir -p buckets
+          for b in main community commercial; do
+            git clone --depth 1 --quiet "https://gitlab.com/cortexa/native-application-ai/erable/bucket/${b}.git" "buckets/${b}"
+          done
+
+      - name: Resolve batch manifest (max 100)
+        id: resolve
+        shell: bash
+        env:
+          INPUT_BUCKETS: ${{ inputs.buckets }}
+          INPUT_PACKAGES: ${{ inputs.packages }}
+          INPUT_OFFSET: ${{ inputs.offset }}
+          INPUT_BATCH_SIZE: ${{ inputs.batch_size }}
+        run: |
+          python3 runner/batch_audit.py resolve \
+            --buckets-dir buckets \
+            --buckets "$INPUT_BUCKETS" \
+            --packages "$INPUT_PACKAGES" \
+            --offset "$INPUT_OFFSET" \
+            --batch-size "$INPUT_BATCH_SIZE" \
+            --out batch_manifest.json
+
+      - name: Upload batch manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: batch-manifest-${{ github.run_id }}
+          path: batch_manifest.json
+          retention-days: 7
+
+  audit-os:
+    name: Audit ${{ matrix.os-name }} (${{ matrix.arch }})
+    needs: [prepare]
+    if: needs.prepare.outputs.batch_count != '0'
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix_json) }}
+    steps:
+      - name: Checkout runner scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            runner/batch_audit.py
+            runner/validate.py
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Python 3.12
+        id: setup_py
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Download batch manifest
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: batch-manifest-${{ github.run_id }}
+          path: .
+
+      - name: Install nu and ouch for batch runner
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TARGET_PAIR: ${{ matrix.os-name }}-${{ matrix.arch }}
+          PY_PATH: ${{ steps.setup_py.outputs.python-path }}
+        run: |
+          PY_BIN="${PY_PATH:-$(command -v python3 || command -v python)}"
+          "$PY_BIN" - <<'PY'
+          import hashlib, json, os, platform, shutil, stat, tarfile, urllib.request, zipfile
+          from pathlib import Path
+
+          tools_root = Path(os.environ.get("RUNNER_TEMP") or ".") / "erable-batch-tools"
+          tools_root.mkdir(parents=True, exist_ok=True)
+          pair = os.environ["TARGET_PAIR"]
+          is_win = platform.system().lower() == "windows"
+          headers = {"Accept": "application/vnd.github+json", "User-Agent": "Erable-CI-Runner/1.0"}
+          if os.environ.get("GITHUB_TOKEN"):
+              headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
+
+          def fetch_json(url):
+              with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20) as r:
+                  return json.loads(r.read().decode("utf-8"))
+
+          def install(kind, repo, assets_map):
+              rel = fetch_json(f"https://api.github.com/repos/{repo}/releases/latest")
+              ver = rel["tag_name"].lstrip("v")
+              aname = assets_map[pair].format(ver=ver)
+              asset = next(a for a in rel["assets"] if a["name"] == aname)
+              out_dir = tools_root / kind
+              out_dir.mkdir(parents=True, exist_ok=True)
+              arc = tools_root / aname
+              with urllib.request.urlopen(urllib.request.Request(asset["browser_download_url"], headers={"User-Agent": "Erable-CI-Runner/1.0"}), timeout=60) as r, open(arc, "wb") as f:
+                  shutil.copyfileobj(r, f, 65536)
+              if aname.endswith(".zip"):
+                  with zipfile.ZipFile(arc) as zf:
+                      zf.extractall(out_dir)
+              else:
+                  with tarfile.open(arc, "r:gz") as tf:
+                      tf.extractall(out_dir)
+              arc.unlink(missing_ok=True)
+              bname = f"{kind}.exe" if is_win else kind
+              bpath = next(p for p in out_dir.rglob(bname) if p.is_file())
+              if not is_win:
+                  bpath.chmod(bpath.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+              return kind.upper() + "_BIN", str(bpath.resolve()), str(bpath.parent.resolve())
+
+          nu_maps = {
+              "linux-x86_64": "nu-{ver}-x86_64-unknown-linux-gnu.tar.gz",
+              "linux-aarch64": "nu-{ver}-aarch64-unknown-linux-gnu.tar.gz",
+              "windows-x86_64": "nu-{ver}-x86_64-pc-windows-msvc.zip",
+              "windows-aarch64": "nu-{ver}-aarch64-pc-windows-msvc.zip",
+              "macos-aarch64": "nu-{ver}-aarch64-apple-darwin.tar.gz",
+              "macos-x86_64": "nu-{ver}-x86_64-apple-darwin.tar.gz",
+          }
+          ouch_maps = {
+              "linux-x86_64": "ouch-x86_64-unknown-linux-gnu.tar.gz",
+              "linux-aarch64": "ouch-aarch64-unknown-linux-gnu.tar.gz",
+              "windows-x86_64": "ouch-x86_64-pc-windows-msvc.zip",
+              "windows-aarch64": "ouch-aarch64-pc-windows-msvc.zip",
+              "macos-aarch64": "ouch-aarch64-apple-darwin.tar.gz",
+              "macos-x86_64": "ouch-x86_64-apple-darwin.tar.gz",
+          }
+          res = [install("nu", "nushell/nushell", nu_maps), install("ouch", "ouch-org/ouch", ouch_maps)]
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as fe, open(os.environ["GITHUB_PATH"], "a", encoding="utf-8") as fp:
+              for k, b, p in res:
+                  fe.write(f"{k}={b}\n")
+                  fp.write(f"{p}\n")
+          PY
+
+      - name: Clone authorized buckets
+        shell: bash
+        run: |
+          mkdir -p buckets
+          for b in main community commercial; do
+            git clone --depth 1 --quiet "https://gitlab.com/cortexa/native-application-ai/erable/bucket/${b}.git" "buckets/${b}"
+          done
+
+      - name: Run OS batch audit
+        shell: bash
+        env:
+          PY_PATH: ${{ steps.setup_py.outputs.python-path }}
+          TARGET_KEY: ${{ matrix.target_key }}
+        run: |
+          PY_BIN="${PY_PATH:-$(command -v python3 || command -v python)}"
+          "$PY_BIN" runner/batch_audit.py run-os \
+            --manifest batch_manifest.json \
+            --buckets-dir buckets \
+            --target-key "$TARGET_KEY" \
+            --validate-script runner/validate.py \
+            --out "reports/audit-${TARGET_KEY}.json"
+
+      - name: Upload OS report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: audit-os-${{ matrix.target_key }}-${{ github.run_id }}
+          path: reports/audit-${{ matrix.target_key }}.json
+          retention-days: 14
+
+  aggregate-report:
+    name: Aggregate Batch Report
+    needs: [prepare, audit-os]
+    if: always() && needs.prepare.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - name: Checkout runner scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: runner/batch_audit.py
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Download OS reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: audit-os-*-${{ github.run_id }}
+          path: os_reports
+          merge-multiple: true
+
+      - name: Consolidate failures & gate status
+        id: agg
+        shell: bash
+        env:
+          OFFSET_VAL: ${{ inputs.offset || '0' }}
+        run: |
+          set +e
+          python3 runner/batch_audit.py aggregate \
+            --reports-dir os_reports \
+            --out-json "consolidated/batch-audit-report-offset-${OFFSET_VAL}.json" \
+            --out-md "consolidated/batch-audit-report-offset-${OFFSET_VAL}.md"
+          RC=$?
+          echo "agg_rc=$RC" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Upload consolidated report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: batch-audit-report-offset-${{ inputs.offset || '0' }}-${{ github.run_id }}
+          path: consolidated/*
+          retention-days: 30
+
+      - name: Fail job if any package failed
+        if: steps.agg.outputs.agg_rc != '0'
+        shell: bash
+        run: |
+          echo "Au moins un paquet a échoué dans ce batch. Consultez le rapport artefact et le Summary ci-dessus." >&2
+          exit 1
+
+  dispatch-next:
+    name: Trigger Next Batch (offset ${{ needs.prepare.outputs.next_offset }})
+    needs: [prepare, audit-os]
+    if: always() && needs.prepare.result == 'success' && needs.prepare.outputs.has_next == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - name: Dispatch next batch via ERABLE_DISPATCH_TOKEN
+        shell: bash
+        env:
+          DISPATCH_TOKEN: ${{ secrets.ERABLE_DISPATCH_TOKEN }}
+          REPO_FULL: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
+          PACKAGES_IN: ${{ inputs.packages }}
+          BUCKETS_IN: ${{ needs.prepare.outputs.buckets_csv }}
+          NEXT_OFFSET: ${{ needs.prepare.outputs.next_offset }}
+          BATCH_SIZE: ${{ inputs.batch_size || '100' }}
+        run: |
+          if [ -z "$DISPATCH_TOKEN" ]; then
+            echo "ERABLE_DISPATCH_TOKEN non configuré. Pour lancer le lot suivant manuellement :" >&2
+            echo "gh workflow run batch-audit-packages.yml --repo $REPO_FULL --ref $REF_NAME -f packages=\"$PACKAGES_IN\" -f buckets=\"$BUCKETS_IN\" -f offset=$NEXT_OFFSET -f batch_size=$BATCH_SIZE" >&2
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json, os, urllib.request
+          url = f"https://api.github.com/repos/{os.environ['REPO_FULL']}/actions/workflows/batch-audit-packages.yml/dispatches"
+          body = {
+              "ref": os.environ["REF_NAME"],
+              "inputs": {
+                  "packages": os.environ["PACKAGES_IN"],
+                  "buckets": os.environ["BUCKETS_IN"],
+                  "offset": str(os.environ["NEXT_OFFSET"]),
+                  "batch_size": str(os.environ["BATCH_SIZE"]),
+              },
+          }
+          req = urllib.request.Request(
+              url,
+              data=json.dumps(body).encode("utf-8"),
+              method="POST",
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {os.environ['DISPATCH_TOKEN']}",
+                  "User-Agent": "Erable-CI-Runner/1.0",
+                  "Content-Type": "application/json",
+              },
+          )
+          with urllib.request.urlopen(req, timeout=20) as resp:
+              print(f"[+] Batch suivant déclenché (offset={os.environ['NEXT_OFFSET']}, HTTP {resp.status}).")
+          PY
