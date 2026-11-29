@@ -21,16 +21,17 @@ class TestBatchAudit(unittest.TestCase):
         self._make_pkg("main", "bat", ["x86_64-linux", "x86_64-windows"], 'check_version = "bat --version"\ncheck_help = "bat --help"\n')
         self._make_pkg("community", "fd", ["x86_64-linux"], 'check_version = "fd --version"\n')
         self._make_pkg("commercial", "jq", ["aarch64-macos"], "")
+        self._make_pkg("commercial", "anydesk", ["x86_64-windows"], "", category="gui")
         self._make_pkg("gui", "gimp", ["x86_64-windows"], "")
         self._make_pkg("fonts", "sarasa", ["x86_64-linux"], "")
 
     def tearDown(self) -> None:
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def _make_pkg(self, bucket: str, name: str, targets: list[str], verification_toml: str) -> None:
+    def _make_pkg(self, bucket: str, name: str, targets: list[str], verification_toml: str, category: str = "cli") -> None:
         pdir = self.tmp / bucket / "packages" / name[0].lower() / name / "parts"
         pdir.mkdir(parents=True, exist_ok=True)
-        (pdir / "package.toml").write_text(f'name = "{name}"\nversion = "1.0.0"\n', encoding="utf-8")
+        (pdir / "package.toml").write_text(f'name = "{name}"\nversion = "1.0.0"\ncategory = "{category}"\n', encoding="utf-8")
         t_lines = [f'[targets.{tk}]\nurl = "https://example.com/{name}.zip"\nsha256 = "' + "0" * 64 + '"\n' for tk in targets]
         (pdir / "targets.toml").write_text("\n".join(t_lines), encoding="utf-8")
         if verification_toml:
@@ -42,7 +43,9 @@ class TestBatchAudit(unittest.TestCase):
 
         manifest = batch_audit.build_batch_manifest(self.tmp, buckets, "all", offset=0, batch_size=100)
         names = [it["name"] for it in manifest["items"]]
-        self.assertEqual(names, ["jq", "fd", "bat"])
+        self.assertEqual(names, ["anydesk", "jq", "fd", "bat"])
+        self.assertEqual(manifest["items"][0]["category"], "gui")
+        self.assertEqual(manifest["items"][1]["category"], "cli")
         self.assertNotIn("gimp", names)
         self.assertNotIn("sarasa", names)
         self.assertFalse(manifest["has_next"])
@@ -50,13 +53,13 @@ class TestBatchAudit(unittest.TestCase):
     def test_batch_slicing_and_chaining_offset(self) -> None:
         buckets = batch_audit.parse_buckets_arg("main,community,commercial")
         m1 = batch_audit.build_batch_manifest(self.tmp, buckets, "all", offset=0, batch_size=2)
-        self.assertEqual(m1["total_packages"], 3)
+        self.assertEqual(m1["total_packages"], 4)
         self.assertEqual(m1["batch_count"], 2)
         self.assertTrue(m1["has_next"])
         self.assertEqual(m1["next_offset"], 2)
 
         m2 = batch_audit.build_batch_manifest(self.tmp, buckets, "all", offset=2, batch_size=2)
-        self.assertEqual(m2["batch_count"], 1)
+        self.assertEqual(m2["batch_count"], 2)
         self.assertFalse(m2["has_next"])
 
     def test_aggregate_returns_nonzero_when_any_failure(self) -> None:
