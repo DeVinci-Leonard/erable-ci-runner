@@ -1,0 +1,89 @@
+name: Renew or Verify Batch Dispatch Token
+
+permissions:
+  contents: read
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  renew-or-verify:
+    name: Renew / Verify ERABLE_DISPATCH_TOKEN
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Vérifier ou renouveler ERABLE_DISPATCH_TOKEN
+        shell: bash
+        env:
+          APP_ID: ${{ secrets.ERABLE_APP_ID }}
+          APP_KEY: ${{ secrets.ERABLE_APP_PRIVATE_KEY }}
+          CURRENT_TOKEN: ${{ secrets.ERABLE_DISPATCH_TOKEN }}
+          REPO_FULL: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import base64
+          import json
+          import os
+          import subprocess
+          import tempfile
+          import time
+          import urllib.error
+          import urllib.request
+
+          def b64url(data: bytes) -> str:
+              return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+          app_id = os.environ.get("APP_ID", "").strip()
+          app_key = os.environ.get("APP_KEY", "").strip()
+          cur_tok = os.environ.get("CURRENT_TOKEN", "").strip()
+          repo_full = os.environ["REPO_FULL"]
+
+          if app_id and app_key:
+              now = int(time.time())
+              header = b64url(json.dumps({"alg": "RS256", "typ": "JWT"}).encode("utf-8"))
+              payload = b64url(json.dumps({"iat": now - 60, "exp": now + 540, "iss": app_id}).encode("utf-8"))
+              signing_input = f"{header}.{payload}".encode("ascii")
+              with tempfile.NamedTemporaryFile("w", delete=False, encoding="utf-8") as kf:
+                  kf.write(app_key)
+                  key_path = kf.name
+              try:
+                  sig = subprocess.check_output(["openssl", "dgst", "-sha256", "-sign", key_path], input=signing_input)
+              finally:
+                  os.unlink(key_path)
+              jwt_tok = f"{header}.{payload}.{b64url(sig)}"
+
+              req_inst = urllib.request.Request(
+                  f"https://api.github.com/repos/{repo_full}/installation",
+                  headers={"Accept": "application/vnd.github+json", "Authorization": f"Bearer {jwt_tok}", "User-Agent": "Erable-CI-Runner/1.0"},
+              )
+              with urllib.request.urlopen(req_inst, timeout=20) as resp:
+                  inst_id = json.loads(resp.read().decode("utf-8"))["id"]
+
+              req_tok = urllib.request.Request(
+                  f"https://api.github.com/app/installations/{inst_id}/access_tokens",
+                  method="POST",
+                  headers={"Accept": "application/vnd.github+json", "Authorization": f"Bearer {jwt_tok}", "User-Agent": "Erable-CI-Runner/1.0"},
+              )
+              with urllib.request.urlopen(req_tok, timeout=20) as resp:
+                  new_tok = json.loads(resp.read().decode("utf-8"))["token"]
+
+              env = dict(os.environ, GH_TOKEN=new_tok)
+              subprocess.run(["gh", "secret", "set", "ERABLE_DISPATCH_TOKEN", "--repo", repo_full, "--body", new_tok], env=env, check=True)
+              print("[+] ERABLE_DISPATCH_TOKEN renouvelé avec succès via GitHub App.")
+          else:
+              if not cur_tok:
+                  raise RuntimeError("ERABLE_DISPATCH_TOKEN absent. Configurez-le avec `gh secret set ERABLE_DISPATCH_TOKEN` (ou configurez ERABLE_APP_ID + ERABLE_APP_PRIVATE_KEY pour le renouvellement automatique).")
+              req = urllib.request.Request(
+                  "https://api.github.com/user",
+                  headers={"Accept": "application/vnd.github+json", "Authorization": f"Bearer {cur_tok}", "User-Agent": "Erable-CI-Runner/1.0"},
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as resp:
+                      user_data = json.loads(resp.read().decode("utf-8"))
+                      scopes = resp.headers.get("X-OAuth-Scopes", "")
+                      print(f"[+] ERABLE_DISPATCH_TOKEN valide pour @{user_data.get('login')} (scopes: {scopes or 'fine-grained/app'}).")
+              except urllib.error.HTTPError as exc:
+                  raise RuntimeError(f"ERABLE_DISPATCH_TOKEN invalide ou expiré (HTTP {exc.code}) — renouvellement requis.") from exc
+          PY

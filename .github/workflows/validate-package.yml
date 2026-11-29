@@ -1,6 +1,6 @@
 name: Validation Multiplateforme Matériel Érable
 
-run-name: "validate-${{ github.event.client_payload.package_name || inputs.package_name || 'ouch' }}-${{ github.event.client_payload.correlation_id || inputs.correlation_id || github.run_number }}"
+run-name: "validate-${{ github.event.client_payload.package_name || inputs.package_name || 'unknown' }}-${{ github.event.client_payload.correlation_id || inputs.correlation_id || github.run_number }}"
 
 permissions: {}
 
@@ -10,16 +10,15 @@ on:
   workflow_dispatch:
     inputs:
       package_name:
-        description: "Nom du paquet"
+        description: "Nom du paquet (usage API GitLab sur branche dev uniquement)"
         required: true
-        default: "ouch"
       version:
         description: "Version du paquet"
         required: false
         default: "latest"
       targets_toml:
-        description: "Contenu de targets.toml (optionnel si démo)"
-        required: false
+        description: "Contenu de targets.toml (obligatoire)"
+        required: true
       category:
         description: "Catégorie du paquet (cli, gui, fonts)"
         required: false
@@ -28,8 +27,8 @@ on:
         description: "JSON matrix pré-calculée (optionnel)"
         required: false
       correlation_id:
-        description: "Identifiant de corrélation unique"
-        required: false
+        description: "Identifiant de corrélation unique (obligatoire)"
+        required: true
       check_cmd:
         description: "Commande de vérification optionnelle (verification.toml)"
         required: false
@@ -38,8 +37,75 @@ on:
         required: false
 
 jobs:
+  verify-caller:
+    name: Verify GitLab Caller
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 2
+    steps:
+      - name: Contrôle strict de l'origine GitLab CI
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF_NAME_FULL: ${{ github.ref }}
+          EVENT_PAYLOAD: ${{ toJson(github.event.client_payload) }}
+          INPUT_PKG_NAME: ${{ inputs.package_name }}
+          INPUT_TARGETS: ${{ inputs.targets_toml }}
+          INPUT_CORR: ${{ inputs.correlation_id }}
+          SHARED_SECRET: ${{ secrets.ERABLE_GITLAB_DISPATCH_SECRET }}
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import hmac
+          import json
+          import os
+          import re
+          import time
+
+          ev = os.environ["EVENT_NAME"]
+          ref = os.environ["GITHUB_REF_NAME_FULL"]
+          payload = {}
+          raw_pl = os.environ.get("EVENT_PAYLOAD") or ""
+          if raw_pl and raw_pl != "null":
+              try:
+                  parsed = json.loads(raw_pl)
+                  if isinstance(parsed, dict):
+                      payload = parsed
+              except Exception:
+                  pass
+
+          if ev == "workflow_dispatch":
+              if ref == "refs/heads/main":
+                  raise SystemExit("Accès refusé : workflow_dispatch est interdit sur 'main'. Utilisez repository_dispatch depuis GitLab CI (ou ERABLE_RUNNER_REF != main sur branche de dev).")
+              pkg = (os.environ.get("INPUT_PKG_NAME") or "").strip()
+              tgt = (os.environ.get("INPUT_TARGETS") or "").strip()
+              corr = (os.environ.get("INPUT_CORR") or "").strip()
+              if not pkg or not tgt or not re.fullmatch(r"[A-Za-z0-9._:-]{6,64}", corr):
+                  raise SystemExit("Accès refusé : package_name, targets_toml et correlation_id valides sont obligatoires.")
+          elif ev == "repository_dispatch":
+              pkg = str(payload.get("package_name") or "").strip()
+              tgt = str(payload.get("targets_toml") or "").strip()
+              if not pkg or not tgt:
+                  raise SystemExit("Payload repository_dispatch invalide : package_name et targets_toml sont obligatoires.")
+          else:
+              raise SystemExit(f"Événement non autorisé : {ev}")
+
+          secret = os.environ.get("SHARED_SECRET", "").strip()
+          if secret:
+              sig = str(payload.get("auth_sig") or "").strip()
+              ts_str = str(payload.get("auth_ts") or "").strip()
+              corr = str(payload.get("correlation_id") or os.environ.get("INPUT_CORR") or "").strip()
+              if not sig or not ts_str or abs(time.time() - int(ts_str)) > 600:
+                  raise SystemExit("Signature HMAC GitLab manquante ou expirée.")
+              expected = hmac.new(secret.encode("utf-8"), f"{corr}:{pkg}:{ts_str}".encode("utf-8"), hashlib.sha256).hexdigest()
+              if not hmac.compare_digest(sig, expected):
+                  raise SystemExit("Signature HMAC GitLab invalide.")
+          print(f"[+] Appelant validé ({ev} sur {ref}).")
+          PY
+
   validate:
     name: ${{ matrix.os-name }} (${{ matrix.arch }})
+    needs: [verify-caller]
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
@@ -132,28 +198,7 @@ jobs:
           targets_content = (payload.get("targets_toml") or os.environ.get("INPUT_TARGETS") or "").strip()
 
           if not targets_content:
-              print("Utilisation de la recette de démonstration ouch 0.8.3...")
-              targets_content = """[targets.x86_64-windows]
-          url = "https://github.com/ouch-org/ouch/releases/download/0.8.3/ouch-x86_64-pc-windows-msvc.zip"
-          sha256 = "6383a95987894412d5c9c4172e3d1d87c86aa322acb2b7ffcad42f492abc5dfe"
-          archive_type = "zip"
-          extract_dir = "ouch-x86_64-pc-windows-msvc"
-          binaries = [ { source = "ouch.exe", alias = "ouch" } ]
-
-          [targets.x86_64-linux]
-          url = "https://github.com/ouch-org/ouch/releases/download/0.8.3/ouch-x86_64-unknown-linux-gnu.tar.gz"
-          sha256 = "f0664cbb3bf8c5c781637da2c8bb86b4561a8709f7e10ddb1188150e68e619a7"
-          archive_type = "tar.gz"
-          extract_dir = "ouch-x86_64-unknown-linux-gnu"
-          binaries = [ { source = "ouch", alias = "ouch" } ]
-
-          [targets.aarch64-macos]
-          url = "https://github.com/ouch-org/ouch/releases/download/0.8.3/ouch-aarch64-apple-darwin.tar.gz"
-          sha256 = "969c1bd9105b5033cc9cac0a37c011d23482948d681b43f97c6f79311f3263d0"
-          archive_type = "tar.gz"
-          extract_dir = "ouch-aarch64-apple-darwin"
-          binaries = [ { source = "ouch", alias = "ouch" } ]
-          """
+              raise RuntimeError("targets_toml manquant : aucun mode démo n'est autorisé sur validate-package.yml.")
 
           with open(parts_dir / "targets.toml", "w", encoding="utf-8") as f:
               f.write(targets_content)
