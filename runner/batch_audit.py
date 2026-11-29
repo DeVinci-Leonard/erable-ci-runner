@@ -106,6 +106,7 @@ def discover_packages(buckets_dir: Path, buckets: List[str], packages_filter: Op
                     "bucket": bucket,
                     "name": pkg_name,
                     "version": str(pkg_meta.get("version") or "latest"),
+                    "category": str(pkg_meta.get("category") or "cli").strip().lower(),
                     "rel_path": str(pkg_dir.relative_to(buckets_dir).as_posix()),
                     "targets": targets,
                     "check_version": chk_version,
@@ -187,7 +188,7 @@ def run_os_batch(
         env = dict(os.environ)
         env["PACKAGE_NAME"] = item["name"]
         env["PACKAGE_VERSION"] = item["version"]
-        env["PACKAGE_CATEGORY"] = "cli"
+        env["PACKAGE_CATEGORY"] = item.get("category", "cli")
         env["TARGET_KEY"] = target_key
         env["AUDIT_ENFORCE_MANIFEST_PROBES"] = "1"
         env["AUDIT_CHECK_VERSION"] = item.get("check_version", "")
