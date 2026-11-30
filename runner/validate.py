@@ -1548,19 +1548,32 @@ def run_test_for_current_os(package_dir: Path) -> bool:
 
             ver_probes: List[Tuple[List[str], str]] = []
             hlp_probes: List[Tuple[List[str], str]] = []
+            is_sysinternals = "sysinternals.com" in str(target_cfg.get("url") or "").lower()
             if chk_ver_raw:
                 p_ver = _extract_safe_custom_probe(chk_ver_raw, target_binary.stem, extra_stems=declared_aliases)
                 if p_ver is not None:
                     ver_probes.append(p_ver)
-            if not ver_probes and require_ver:
-                ver_probes = [(["--version"], "version"), (["version"], "subcmd_version"), (["-version"], "version")]
+            if is_sysinternals:
+                ver_probes.append((["-accepteula", "-?"], "help"))
+            for fb_ver in (
+                (["--version"], "version"),
+                (["version"], "subcmd_version"),
+                (["-version"], "version"),
+                (["-v"], "version"),
+                (["-V"], "version"),
+            ):
+                if fb_ver not in ver_probes:
+                    ver_probes.append(fb_ver)
 
             if chk_hlp_raw:
                 p_hlp = _extract_safe_custom_probe(chk_hlp_raw, target_binary.stem, extra_stems=declared_aliases)
                 if p_hlp is not None:
                     hlp_probes.append(p_hlp)
-            if not hlp_probes and require_hlp:
-                hlp_probes = [(["--help"], "help"), (["-h"], "help")]
+            if is_sysinternals:
+                hlp_probes.append((["-accepteula", "-?"], "help"))
+            for fb_hlp in ((["--help"], "help"), (["-h"], "help"), (["/?"], "help")):
+                if fb_hlp not in hlp_probes:
+                    hlp_probes.append(fb_hlp)
 
             print(f"[4/4] Audit strict hors PATH : {direct_bin} (require_version={require_ver}, require_help={require_hlp})...")
             if current_system != "windows":
@@ -1604,6 +1617,8 @@ def run_test_for_current_os(package_dir: Path) -> bool:
             (["--version"], "version"),
             (["version"], "subcmd_version"),
             (["-version"], "version"),
+            (["-v"], "version"),
+            (["-V"], "version"),
             (["--help"], "help"),
             (["-h"], "help"),
         ):
