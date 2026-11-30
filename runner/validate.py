@@ -1548,7 +1548,7 @@ def run_test_for_current_os(package_dir: Path) -> bool:
 
             ver_probes: List[Tuple[List[str], str]] = []
             hlp_probes: List[Tuple[List[str], str]] = []
-            is_sysinternals = "sysinternals.com" in str(target_cfg.get("url") or "").lower()
+            is_sysinternals = "sysinternals.com" in clean_url_low
             if chk_ver_raw:
                 p_ver = _extract_safe_custom_probe(chk_ver_raw, target_binary.stem, extra_stems=declared_aliases)
                 if p_ver is not None:
