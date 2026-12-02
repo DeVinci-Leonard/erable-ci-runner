@@ -84,6 +84,15 @@ class TestBatchAudit(unittest.TestCase):
         self.assertIn("community/fd", out_md.read_text(encoding="utf-8"))
         self.assertEqual(batch_audit.main(["aggregate", "--reports-dir", str(rep_dir), "--out-json", str(out_json), "--out-md", str(out_md)]), 1)
 
+    def test_excluded_file_filters_ignored_packages_json(self) -> None:
+        ign = self.tmp / "ignored_packages.json"
+        ign.write_text(json.dumps({"packages": {"fd": {"reason": "test"}}}), encoding="utf-8")
+        buckets = batch_audit.parse_buckets_arg("main,community,commercial")
+        manifest = batch_audit.build_batch_manifest(self.tmp, buckets, "all", offset=0, batch_size=100, excluded_file=ign)
+        names = [it["name"] for it in manifest["items"]]
+        self.assertNotIn("fd", names)
+        self.assertIn("bat", names)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -61,6 +61,7 @@ jobs:
           for b in main community commercial; do
             git clone --depth 1 --quiet "https://gitlab.com/cortexa/native-application-ai/erable/bucket/${b}.git" "buckets/${b}"
           done
+          curl -fsSL "https://gitlab.com/cortexa/native-application-ai/erable/core/-/raw/main/scripts/ci/ignored_packages.json" -o ignored_packages.json || true
 
       - name: Resolve batch manifest (max 100)
         id: resolve
@@ -77,6 +78,7 @@ jobs:
             --packages "$INPUT_PACKAGES" \
             --offset "$INPUT_OFFSET" \
             --batch-size "$INPUT_BATCH_SIZE" \
+            --excluded-file ignored_packages.json \
             --out batch_manifest.json
 
       - name: Upload batch manifest
