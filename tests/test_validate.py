@@ -233,6 +233,70 @@ class TestRunnerSecurityAndExtraction(unittest.TestCase):
             shutil.copytree(src_dir, dst_dir, dirs_exist_ok=True, copy_function=validate._link_or_copy, ignore_dangling_symlinks=True)
         self.assertTrue((dst_dir / "bin" / "forgit.nu").is_file())
 
+    def test_run_bounded_command_uses_create_no_window_on_windows(self) -> None:
+        if validate.os.name != "nt":
+            return
+        with mock.patch("validate.subprocess.Popen") as mock_popen:
+            proc = mock.MagicMock()
+            proc.wait.return_value = None
+            proc.returncode = 0
+            mock_popen.return_value = proc
+            rc, _, _ = validate._run_bounded_command(["C:/tool/app.exe", "--version"], timeout=5)
+            self.assertEqual(rc, 0)
+            flags = mock_popen.call_args.kwargs["creationflags"]
+            create_no_win = getattr(validate.subprocess, "CREATE_NO_WINDOW", 0x08000000)
+            detached = getattr(validate.subprocess, "DETACHED_PROCESS", 0x00000008)
+            self.assertTrue(flags & create_no_win)
+            self.assertFalse(flags & detached)
+
+    def test_enforce_manifest_probes_no_name_error_and_help_rc2(self) -> None:
+        import platform
+
+        pkg_dir = self.tmp / "pkg_rc2"
+        pkg_dir.mkdir(parents=True)
+        (pkg_dir / "package.toml").write_text(
+            'name = "demo"\nversion = "1.0.0"\ncategory = "cli"\n',
+            encoding="utf-8",
+        )
+        arch = "aarch64" if platform.machine().lower() in ("arm64", "aarch64") else "x86_64"
+        sys_name = platform.system().lower()
+        sys_name = "macos" if sys_name == "darwin" else sys_name
+        tkey = f"{arch}-{sys_name}"
+        (pkg_dir / "targets.toml").write_text(
+            f'[targets.{tkey}]\nurl = "https://example.org/demo.zip"\nsha256 = "{"0" * 64}"\nbinary = "demo.exe"\n',
+            encoding="utf-8",
+        )
+
+        def fake_uncompress(**kwargs: object) -> tuple[bool, bool]:
+            ext_dir = Path(str(kwargs["extract_dir"]))
+            ext_dir.mkdir(parents=True, exist_ok=True)
+            (ext_dir / "demo.exe").write_bytes(b"MZ" + b"\x00" * 64)
+            return True, False
+
+        def fake_bounded(cmd: list[str], timeout: int = 45, cwd: object = None, env: object = None) -> tuple[int, str, str]:
+            arg = cmd[-1] if cmd else ""
+            if arg == "--version":
+                return 0, "demo 1.0.0\n", ""
+            if arg == "--help":
+                return 2, "", "Usage: demo [OPTIONS]\n"
+            return 1, "", ""
+
+        with (
+            mock.patch.dict(validate.os.environ, {"AUDIT_ENFORCE_MANIFEST_PROBES": "1"}),
+            mock.patch("validate.urllib.request.build_opener") as mock_opener,
+            mock.patch("validate._uncompress_archive", side_effect=fake_uncompress),
+            mock.patch("validate.verify_windows_pe_arch", return_value=(True, "OK")),
+            mock.patch("validate._run_bounded_command", side_effect=fake_bounded),
+            mock.patch("validate._run_lifecycle_hook", return_value=True),
+            mock.patch("validate.hashlib.sha256") as mock_sha,
+        ):
+            resp = mock.MagicMock()
+            resp.__enter__.return_value = resp
+            resp.read.side_effect = [b"PK\x03\x04", b""]
+            mock_opener.return_value.open.return_value = resp
+            mock_sha.return_value.hexdigest.return_value = "0" * 64
+            self.assertTrue(validate.run_test_for_current_os(pkg_dir))
+
 
 if __name__ == "__main__":
     unittest.main()

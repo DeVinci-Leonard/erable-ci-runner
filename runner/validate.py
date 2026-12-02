@@ -932,12 +932,7 @@ def _run_bounded_command(
     try:
         with os.fdopen(fd_out, "wb") as f_out, os.fdopen(fd_err, "wb") as f_err:
             if os.name == "nt":
-                launcher = Path(cmd[0]).stem.lower() if cmd else ""
-                win_flag = (
-                    getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
-                    if launcher in ("cmd", "powershell", "pwsh", "nu")
-                    else getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
-                )
+                win_flag = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
                 creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | win_flag
             else:
                 creationflags = 0
@@ -1531,7 +1526,13 @@ def run_test_for_current_os(package_dir: Path) -> bool:
                 if kind == "version" and (rc == 0 or "version" in combined_low):
                     print(f"  [+] SUCCÈS : Binaire exécuté avec succès !\n  -> Sortie : {out_txt.strip()[:100]}")
                     return True, local_rc, ""
-                if kind == "help" and rc in (0, 1) and combined != "":
+                if kind == "help" and combined != "" and (
+                    rc in (0, 1, 2)
+                    or (
+                        0 < rc < 128
+                        and any(kw in combined_low for kw in ("usage:", "options:", "commands:", "--help"))
+                    )
+                ):
                     print(f"  [+] SUCCÈS : Commande d'aide ({' '.join(probe_args)}) validée avec succès.")
                     return True, local_rc, ""
                 if kind == "subcmd_version" and rc == 0:
