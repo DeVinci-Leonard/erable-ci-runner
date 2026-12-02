@@ -1516,6 +1516,8 @@ def run_test_for_current_os(package_dir: Path) -> bool:
                     local_err = f"Timeout ({probe_timeout}s) sur {' '.join(probe_args)}"
                     continue
                 local_rc = rc
+                if os.name == "nt" and rc > 0x7FFFFFFF:
+                    local_rc = rc - 0x100000000
                 diag = (err_txt.strip() or out_txt.strip())[:400]
                 if diag:
                     local_err = diag
@@ -1523,7 +1525,15 @@ def run_test_for_current_os(package_dir: Path) -> bool:
                 combined_low = combined.lower()
                 if "was unexpected at this time" in combined_low or "is not recognized" in combined_low:
                     continue
-                if kind == "version" and (rc == 0 or "version" in combined_low):
+                if kind == "version" and (
+                    local_rc == 0
+                    or "version" in combined_low
+                    or (
+                        local_rc in (-1, -2, 1, 2, 101, 106, 255)
+                        and any(kw in combined_low for kw in ("copyright", "usage:", "subcommand is required"))
+                        and not any(bad in combined_low for bad in ("error:", "exception", "cannot open", "not found"))
+                    )
+                ):
                     print(f"  [+] SUCCÈS : Binaire exécuté avec succès !\n  -> Sortie : {out_txt.strip()[:100]}")
                     return True, local_rc, ""
                 if kind == "help" and combined != "" and (

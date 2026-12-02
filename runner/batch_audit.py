@@ -57,8 +57,29 @@ def parse_packages_filter(raw_packages: str) -> Optional[List[str]]:
     return tokens
 
 
-def discover_packages(buckets_dir: Path, buckets: List[str], packages_filter: Optional[List[str]]) -> List[Dict[str, Any]]:
+def load_excluded_names(excluded_file: Optional[Path]) -> set[str]:
+    """Charge les noms de paquets exclus depuis ignored_packages.json ou excluded_packages.toml."""
+    if excluded_file is None or not excluded_file.is_file():
+        return set()
+    try:
+        raw_txt = excluded_file.read_text(encoding="utf-8")
+        if excluded_file.suffix.lower() == ".json":
+            pkgs = json.loads(raw_txt).get("packages", {})
+            return {str(k).strip().lower() for k in pkgs.keys() if str(k).strip()} if isinstance(pkgs, dict) else set()
+        pkgs_toml = tomllib.loads(raw_txt).get("excluded", {}).get("packages", [])
+        return {str(x).strip().lower() for x in pkgs_toml if str(x).strip()}
+    except Exception:
+        return set()
+
+
+def discover_packages(
+    buckets_dir: Path,
+    buckets: List[str],
+    packages_filter: Optional[List[str]],
+    excluded_names: Optional[set[str]] = None,
+) -> List[Dict[str, Any]]:
     """Découvre et trie de manière déterministe les paquets compatibles des buckets autorisés."""
+    excl = excluded_names or set()
     entries: List[Dict[str, Any]] = []
     for bucket in buckets:
         if bucket in EXCLUDED_BUCKETS:
@@ -69,6 +90,8 @@ def discover_packages(buckets_dir: Path, buckets: List[str], packages_filter: Op
         for pkg_toml in sorted(pkg_root.glob("*/*/parts/package.toml")):
             pkg_dir = pkg_toml.parent.parent
             pkg_name = pkg_dir.name
+            if pkg_name.lower() in excl:
+                continue
             rel_key = f"{bucket}/{pkg_name}".lower()
             if packages_filter is not None:
                 if pkg_name.lower() not in packages_filter and rel_key not in packages_filter:
@@ -123,12 +146,14 @@ def build_batch_manifest(
     packages_raw: str,
     offset: int,
     batch_size: int,
+    excluded_file: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Construit le manifeste de lot borné [offset : offset + batch_size] et la matrice OS."""
     clamped_size = max(1, min(int(batch_size), 100))
     safe_offset = max(0, int(offset))
     pkg_filter = parse_packages_filter(packages_raw)
-    all_entries = discover_packages(buckets_dir, buckets, pkg_filter)
+    excluded_names = load_excluded_names(excluded_file)
+    all_entries = discover_packages(buckets_dir, buckets, pkg_filter, excluded_names=excluded_names)
     total = len(all_entries)
     batch_items = all_entries[safe_offset : safe_offset + clamped_size]
     next_offset = safe_offset + clamped_size
@@ -329,6 +354,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_res.add_argument("--packages", default="all")
     p_res.add_argument("--offset", type=int, default=0)
     p_res.add_argument("--batch-size", type=int, default=100)
+    p_res.add_argument("--excluded-file", type=Path, default=None)
     p_res.add_argument("--out", required=True, type=Path)
 
     p_run = sub.add_parser("run-os")
@@ -346,7 +372,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parser.parse_args(argv)
     if args.cmd == "resolve":
         buckets = parse_buckets_arg(args.buckets)
-        manifest = build_batch_manifest(args.buckets_dir, buckets, args.packages, args.offset, args.batch_size)
+        manifest = build_batch_manifest(args.buckets_dir, buckets, args.packages, args.offset, args.batch_size, excluded_file=args.excluded_file)
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
         gh_out = os.environ.get("GITHUB_OUTPUT", "").strip()
