@@ -153,6 +153,9 @@ def build_batch_manifest(
     safe_offset = max(0, int(offset))
     pkg_filter = parse_packages_filter(packages_raw)
     excluded_names = load_excluded_names(excluded_file)
+    audit_skip_file = Path(__file__).with_name("audit_skip_packages.json")
+    if audit_skip_file.is_file():
+        excluded_names |= load_excluded_names(audit_skip_file)
     all_entries = discover_packages(buckets_dir, buckets, pkg_filter, excluded_names=excluded_names)
     total = len(all_entries)
     batch_items = all_entries[safe_offset : safe_offset + clamped_size]
