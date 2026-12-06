@@ -492,5 +492,6 @@ jobs:
           PACKAGE_CATEGORY: ${{ github.event.client_payload.category || inputs.category || 'cli' }}
           TARGET_KEY: ${{ matrix.target_key || '' }}
           CHECK_CMD: ${{ github.event.client_payload.check_cmd || inputs.check_cmd || '' }}
+          SKIP_SANDBOX_PROBE: ${{ github.event.client_payload.skip_sandbox_probe || inputs.skip_sandbox_probe || '' }}
         run: |
           "$PYTHON_BIN" runner/validate.py package_test

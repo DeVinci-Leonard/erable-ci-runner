@@ -86,11 +86,20 @@ class TestBatchAudit(unittest.TestCase):
 
     def test_excluded_file_filters_ignored_packages_json(self) -> None:
         ign = self.tmp / "ignored_packages.json"
-        ign.write_text(json.dumps({"packages": {"fd": {"reason": "test"}}}), encoding="utf-8")
+        ign.write_text(
+            json.dumps({
+                "packages": {
+                    "fd": {"scope": "catalog", "reason": "test"},
+                    "rg": {"scope": "sandbox_only", "reason": "external_runtime_dependency"},
+                }
+            }),
+            encoding="utf-8",
+        )
         buckets = batch_audit.parse_buckets_arg("main,community,commercial")
         manifest = batch_audit.build_batch_manifest(self.tmp, buckets, "all", offset=0, batch_size=100, excluded_file=ign)
         names = [it["name"] for it in manifest["items"]]
         self.assertNotIn("fd", names)
+        self.assertNotIn("rg", names)
         self.assertIn("bat", names)
 
 
