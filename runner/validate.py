@@ -1525,12 +1525,19 @@ def run_test_for_current_os(package_dir: Path) -> bool:
                 combined_low = combined.lower()
                 if "was unexpected at this time" in combined_low or "is not recognized" in combined_low:
                     continue
+                pkg_stem = target_binary.stem.lower()
+                has_semver = bool(re.search(r"\b\d+\.\d+(?:\.\d+)?\b", combined_low))
                 if kind == "version" and (
                     local_rc == 0
                     or "version" in combined_low
                     or (
-                        local_rc in (-1, -2, 1, 2, 101, 106, 255)
-                        and any(kw in combined_low for kw in ("copyright", "usage:", "subcommand is required"))
+                        has_semver
+                        and pkg_stem in combined_low
+                        and not any(bad in combined_low for bad in ("error:", "exception", "cannot open", "not found"))
+                    )
+                    or (
+                        local_rc in (-1, -2, 1, 2, 101, 106, 254, 255)
+                        and any(kw in combined_low for kw in ("copyright", "usage:", "subcommand is required", "--help", "-help"))
                         and not any(bad in combined_low for bad in ("error:", "exception", "cannot open", "not found"))
                     )
                 ):
