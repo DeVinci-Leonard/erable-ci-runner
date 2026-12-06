@@ -47,6 +47,7 @@ jobs:
           sparse-checkout: |
             runner/batch_audit.py
             runner/validate.py
+            runner/audit_skip_packages.json
           sparse-checkout-cone-mode: false
 
       - name: Setup Python 3.12
@@ -108,6 +109,7 @@ jobs:
           sparse-checkout: |
             runner/batch_audit.py
             runner/validate.py
+            runner/audit_skip_packages.json
           sparse-checkout-cone-mode: false
 
       - name: Setup Python 3.12

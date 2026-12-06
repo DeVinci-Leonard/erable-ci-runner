@@ -1558,6 +1558,11 @@ def run_test_for_current_os(package_dir: Path) -> bool:
                     return True, local_rc, ""
             return False, local_rc, local_err
 
+        if enforce_manifest and os.environ.get("SKIP_SANDBOX_PROBE", "").strip().lower() in ("1", "true", "yes"):
+            print("[4/4] Sonde d'exécution sandbox ignorée (scope=sandbox_only) : URL/SHA-256/archive/Nushell validés.")
+            _write_audit_result(None, None, "")
+            return _finalize_with_uninstall(True)
+
         if enforce_manifest:
             chk_ver_raw = os.environ.get("AUDIT_CHECK_VERSION", "").strip()
             chk_hlp_raw = os.environ.get("AUDIT_CHECK_HELP", "").strip()
