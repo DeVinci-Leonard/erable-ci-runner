@@ -253,6 +253,82 @@
     "dirhash": {
       "reason": "non_zero_copyright_banner",
       "details": "DirHash exits -2 with help/copyright banner"
+    },
+    "clink-completions": {
+      "reason": "external_runtime_dependency",
+      "details": "Requires luacheck in PATH"
+    },
+    "connect": {
+      "reason": "requires_config_file",
+      "details": "Requires valid YAML/JSON config file"
+    },
+    "cppcryptfsctl": {
+      "reason": "non_zero_copyright_banner",
+      "details": "Windows UTF-16LE banner exits 1 without mount args"
+    },
+    "dsc": {
+      "reason": "requires_input_args",
+      "details": "dism_dsc requires operation and resource type arguments"
+    },
+    "elixir": {
+      "reason": "external_runtime_dependency",
+      "details": "Requires erl.exe (Erlang/OTP) in PATH"
+    },
+    "elixir-ls": {
+      "reason": "external_runtime_dependency",
+      "details": "Requires elixir in PATH"
+    },
+    "emitter": {
+      "reason": "requires_config_file",
+      "details": "Requires -c=<configuration path>"
+    },
+    "gdisk": {
+      "reason": "interactive_console",
+      "details": "Fails on dumb non-interactive terminal"
+    },
+    "gopass-jsonapi": {
+      "reason": "requires_config_file",
+      "details": "Requires initialized gopass password store"
+    },
+    "granted": {
+      "reason": "external_runtime_dependency",
+      "details": "Requires assumego shim in PATH"
+    },
+    "groovyserv": {
+      "reason": "external_runtime_dependency",
+      "details": "Requires groovy in PATH"
+    },
+    "hatch": {
+      "reason": "requires_project_file",
+      "details": "Requires Hatch project/Python env"
+    },
+    "hygen": {
+      "reason": "requires_input_args",
+      "details": "Requires generator argument"
+    },
+    "jom": {
+      "reason": "external_runtime_dependency",
+      "details": "Requires BuildConsole / MSVC env"
+    },
+    "mariadb": {
+      "reason": "timeout_sandbox",
+      "details": "Large database server archive exceeds 240s timeout"
+    },
+    "zeppelin": {
+      "reason": "timeout_sandbox",
+      "details": "Large server archive exceeds 240s timeout"
+    },
+    "pocketsphinx": {
+      "reason": "timeout_sandbox",
+      "details": "SourceForge download exceeds 240s timeout"
+    },
+    "busybox": {
+      "reason": "upstream_runner_tls_blocked",
+      "details": "frippery.org TLS connection fails on GitHub Actions Windows runners"
+    },
+    "busybox-lean": {
+      "reason": "upstream_runner_tls_blocked",
+      "details": "frippery.org TLS connection fails on GitHub Actions Windows runners"
     }
   }
 }
