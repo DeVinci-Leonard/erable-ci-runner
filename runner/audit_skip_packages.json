@@ -329,6 +329,46 @@
     "busybox-lean": {
       "reason": "upstream_runner_tls_blocked",
       "details": "frippery.org TLS connection fails on GitHub Actions Windows runners"
+    },
+    "cuda11.2": {
+      "reason": "timeout_sandbox",
+      "details": "Large CUDA archive exceeds 240s timeout"
+    },
+    "spark-hadoop3": {
+      "reason": "timeout_sandbox",
+      "details": "Large Spark archive exceeds 240s timeout"
+    },
+    "spark3-scala2.13": {
+      "reason": "timeout_sandbox",
+      "details": "Large Spark archive exceeds 240s timeout"
+    },
+    "spark33": {
+      "reason": "timeout_sandbox",
+      "details": "Large Spark archive exceeds 240s timeout"
+    },
+    "spark": {
+      "reason": "timeout_sandbox",
+      "details": "Large Spark archive exceeds 240s timeout"
+    },
+    "skywalking-cli": {
+      "reason": "timeout_sandbox",
+      "details": "Slow download exceeds 240s timeout"
+    },
+    "balena-cli": {
+      "reason": "timeout_sandbox",
+      "details": "Node CLI cold start exceeds 15s probe timeout"
+    },
+    "pciutils": {
+      "reason": "upstream_runner_tls_blocked",
+      "details": "eternallybored.org TLS/redirect blocked on runner"
+    },
+    "forgejo-cli": {
+      "reason": "upstream_runner_tls_blocked",
+      "details": "codeberg.org TLS check fails on Windows runner"
+    },
+    "age-plugin-yubikey": {
+      "reason": "requires_hardware_device",
+      "details": "Requires physical YubiKey hardware"
     }
   }
 }
