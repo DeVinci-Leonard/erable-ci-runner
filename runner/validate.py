@@ -975,8 +975,14 @@ def _run_bounded_command(
                 p_out = Path(out_path).read_bytes() if Path(out_path).exists() else b""
                 p_err = Path(err_path).read_bytes() if Path(err_path).exists() else b""
                 raise subprocess.TimeoutExpired(cmd, timeout, output=p_out, stderr=p_err) from exc
-        out_txt = Path(out_path).read_text(encoding="utf-8", errors="replace")
-        err_txt = Path(err_path).read_text(encoding="utf-8", errors="replace")
+        def _read_proc_text(p: str) -> str:
+            raw = Path(p).read_bytes()
+            if b"\x00" in raw:
+                return raw.decode("utf-16-le", errors="replace").lstrip("\ufeff")
+            return raw.decode("utf-8", errors="replace")
+
+        out_txt = _read_proc_text(out_path)
+        err_txt = _read_proc_text(err_path)
         return proc.returncode, out_txt, err_txt
     finally:
         for tmp_f in (out_path, err_path):
