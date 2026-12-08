@@ -381,6 +381,26 @@
     "cuda11.6": {
       "reason": "timeout_sandbox",
       "details": "Large CUDA 11.6 installer exceeds 240s timeout"
+    },
+    "flutter": {
+      "reason": "timeout_sandbox",
+      "details": "Large macOS SDK archive exceeds 240s sandbox timeout"
+    },
+    "rust": {
+      "reason": "timeout_sandbox",
+      "details": "Windows probe exceeds 15s timeout"
+    },
+    "mcpmount": {
+      "reason": "requires_input_args",
+      "details": "Requires mount subcommand"
+    },
+    "pcre2grep": {
+      "reason": "upstream_runner_tls_blocked",
+      "details": "rexegg.com serves altered response to GitHub runners"
+    },
+    "pcregrep": {
+      "reason": "upstream_runner_tls_blocked",
+      "details": "rexegg.com serves altered response to GitHub runners"
     }
   }
 }
