@@ -369,6 +369,18 @@
     "age-plugin-yubikey": {
       "reason": "requires_hardware_device",
       "details": "Requires physical YubiKey hardware"
+    },
+    "cuda10": {
+      "reason": "timeout_sandbox",
+      "details": "Large CUDA 10 installer exceeds 240s timeout"
+    },
+    "cuda11.4": {
+      "reason": "timeout_sandbox",
+      "details": "Large CUDA 11.4 installer exceeds 240s timeout"
+    },
+    "cuda11.6": {
+      "reason": "timeout_sandbox",
+      "details": "Large CUDA 11.6 installer exceeds 240s timeout"
     }
   }
 }
