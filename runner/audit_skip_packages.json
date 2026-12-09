@@ -332,7 +332,7 @@
     },
     "cuda11.2": {
       "reason": "timeout_sandbox",
-      "details": "Large CUDA archive exceeds 240s timeout"
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
     },
     "spark-hadoop3": {
       "reason": "timeout_sandbox",
@@ -372,15 +372,15 @@
     },
     "cuda10": {
       "reason": "timeout_sandbox",
-      "details": "Large CUDA 10 installer exceeds 240s timeout"
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
     },
     "cuda11.4": {
       "reason": "timeout_sandbox",
-      "details": "Large CUDA 11.4 installer exceeds 240s timeout"
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
     },
     "cuda11.6": {
       "reason": "timeout_sandbox",
-      "details": "Large CUDA 11.6 installer exceeds 240s timeout"
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
     },
     "flutter": {
       "reason": "timeout_sandbox",
@@ -401,6 +401,114 @@
     "pcregrep": {
       "reason": "upstream_runner_tls_blocked",
       "details": "rexegg.com serves altered response to GitHub runners"
+    },
+    "cuda": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda6": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda6.0": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda6.5": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda7": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda7.0": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda7.5": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda8": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda8.0": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda9": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda9.0": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda9.1": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda9.2": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda10.0": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda10.1": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda10.2": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda11.0": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda11.3": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda11.7": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda11.8": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda12.9": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda13.0": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda13.1": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda13.2": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda13.3": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda13.4": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "chk": {
+      "reason": "upstream_runner_tls_blocked",
+      "details": "compressme.net TLS/IP blocked on GitHub Windows runners (HTTP 200 locally)"
     }
   }
 }
