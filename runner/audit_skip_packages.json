@@ -509,6 +509,34 @@
     "chk": {
       "reason": "upstream_runner_tls_blocked",
       "details": "compressme.net TLS/IP blocked on GitHub Windows runners (HTTP 200 locally)"
+    },
+    "prime95": {
+      "reason": "upstream_runner_tls_blocked",
+      "details": "mersenne.ca TLS/network fails on GitHub Windows runners (HTTP 200 locally)"
+    },
+    "dcmtk": {
+      "reason": "upstream_runner_tls_blocked",
+      "details": "dicom.offis.de TLS/network fails on GitHub Windows runners (HTTP 200 locally)"
+    },
+    "zcode": {
+      "reason": "timeout_sandbox",
+      "details": "macOS app exceeds 240s sandbox timeout"
+    },
+    "maven4": {
+      "reason": "timeout_sandbox",
+      "details": "Large archive exceeds 240s sandbox timeout"
+    },
+    "rust-msvc": {
+      "reason": "timeout_sandbox",
+      "details": "Windows probe exceeds 240s sandbox timeout"
+    },
+    "curd": {
+      "reason": "interactive_or_timeout",
+      "details": "Timeout 15s on -V probe in headless sandbox"
+    },
+    "psutils": {
+      "reason": "interactive_or_timeout",
+      "details": "Timeout 15s on -V probe in headless sandbox"
     }
   }
 }
