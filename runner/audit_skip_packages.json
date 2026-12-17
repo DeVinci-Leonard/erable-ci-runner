@@ -537,6 +537,10 @@
     "psutils": {
       "reason": "interactive_or_timeout",
       "details": "Timeout 15s on -V probe in headless sandbox"
+    },
+    "swimfit": {
+      "reason": "requires_input_args",
+      "details": "Exits 2 with usage banner when invoked without arguments"
     }
   }
 }
