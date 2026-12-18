@@ -2,9 +2,21 @@
   "schema_version": 1,
   "description": "Paquets fonctionnels conservés dans les buckets mais exclus de l'audit sandbox isolée (dépendance runtime externe, matériel/service OS requis ou argument fichier obligatoire).",
   "packages": {
+    "ab": {
+      "reason": "anti_bot_upstream",
+      "details": "apachelounge.com blocks CI runners with HTML challenge"
+    },
+    "age-plugin-yubikey": {
+      "reason": "requires_hardware_device",
+      "details": "Requires physical YubiKey hardware"
+    },
     "alien": {
       "reason": "external_runtime_dependency",
       "details": "Requires ALIEN resource folder"
+    },
+    "apache": {
+      "reason": "anti_bot_upstream",
+      "details": "apachelounge.com blocks CI runners with HTML challenge"
     },
     "argc": {
       "reason": "requires_project_file",
@@ -17,6 +29,14 @@
     "azure-cli": {
       "reason": "external_runtime_dependency",
       "details": "macOS tarball requires AZ_PYTHON"
+    },
+    "balena-cli": {
+      "reason": "timeout_sandbox",
+      "details": "Node CLI cold start exceeds 15s probe timeout"
+    },
+    "bazel": {
+      "reason": "runner_arch_incompatibility",
+      "details": "SIGILL (code -4) on aarch64-linux runner"
     },
     "bflat": {
       "reason": "external_runtime_dependency",
@@ -34,17 +54,201 @@
       "reason": "external_runtime_dependency",
       "details": "Requires JDK/Python host toolchain"
     },
+    "busybox": {
+      "reason": "upstream_runner_tls_blocked",
+      "details": "frippery.org TLS connection fails on GitHub Actions Windows runners"
+    },
+    "busybox-lean": {
+      "reason": "upstream_runner_tls_blocked",
+      "details": "frippery.org TLS connection fails on GitHub Actions Windows runners"
+    },
+    "chk": {
+      "reason": "upstream_runner_tls_blocked",
+      "details": "compressme.net TLS/IP blocked on GitHub Windows runners (HTTP 200 locally)"
+    },
+    "clink-completions": {
+      "reason": "external_runtime_dependency",
+      "details": "Requires luacheck in PATH"
+    },
+    "connect": {
+      "reason": "requires_config_file",
+      "details": "Requires valid YAML/JSON config file"
+    },
+    "cppcryptfsctl": {
+      "reason": "non_zero_copyright_banner",
+      "details": "Windows UTF-16LE banner exits 1 without mount args"
+    },
+    "cuda": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda10": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda10.0": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda10.1": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda10.2": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda11.0": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda11.2": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda11.3": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda11.4": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda11.6": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda11.7": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda11.8": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda12.9": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda13.0": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda13.1": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda13.2": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda13.3": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda13.4": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda6": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda6.0": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda6.5": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda7": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda7.0": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda7.5": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda8": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda8.0": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda9": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda9.0": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda9.1": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "cuda9.2": {
+      "reason": "timeout_sandbox",
+      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
+    },
+    "curd": {
+      "reason": "interactive_or_timeout",
+      "details": "Timeout 15s on -V probe in headless sandbox"
+    },
+    "dashlane-cli": {
+      "reason": "requires_browser",
+      "details": "necessite browser (playwright-core/browsers.json missing in snapshot)"
+    },
+    "dcmtk": {
+      "reason": "upstream_runner_tls_blocked",
+      "details": "dicom.offis.de TLS/network fails on GitHub Windows runners (HTTP 200 locally)"
+    },
+    "dirhash": {
+      "reason": "non_zero_copyright_banner",
+      "details": "DirHash exits -2 with help/copyright banner"
+    },
     "dotnet2-sdk": {
       "reason": "external_runtime_dependency",
       "details": "Legacy .NET 2.1 initialization fails in sandbox"
+    },
+    "dsc": {
+      "reason": "requires_input_args",
+      "details": "dism_dsc requires operation and resource type arguments"
     },
     "ec2-api-tools": {
       "reason": "external_runtime_dependency",
       "details": "Requires EC2_HOME and Java"
     },
+    "elixir": {
+      "reason": "external_runtime_dependency",
+      "details": "Requires erl.exe (Erlang/OTP) in PATH"
+    },
+    "elixir-ls": {
+      "reason": "external_runtime_dependency",
+      "details": "Requires elixir in PATH"
+    },
+    "emitter": {
+      "reason": "requires_config_file",
+      "details": "Requires -c=<configuration path>"
+    },
     "fido2-manage": {
       "reason": "requires_hardware_device",
       "details": "Requires FIDO2 token / command flag"
+    },
+    "flutter": {
+      "reason": "timeout_sandbox",
+      "details": "Large macOS SDK archive exceeds 240s sandbox timeout"
+    },
+    "forgejo-cli": {
+      "reason": "upstream_runner_tls_blocked",
+      "details": "codeberg.org TLS check fails on Windows runner"
     },
     "fvm": {
       "reason": "external_runtime_dependency",
@@ -54,6 +258,38 @@
       "reason": "requires_project_file",
       "details": "Requires Maven wrapper in probe_cwd"
     },
+    "gdisk": {
+      "reason": "interactive_console",
+      "details": "Fails on dumb non-interactive terminal"
+    },
+    "gifsicle": {
+      "reason": "http_redirect_blocked",
+      "details": "eternallybored.org redirects https->http blocked by runner SSRF policy"
+    },
+    "gopass-jsonapi": {
+      "reason": "requires_config_file",
+      "details": "Requires initialized gopass password store"
+    },
+    "granted": {
+      "reason": "external_runtime_dependency",
+      "details": "Requires assumego shim in PATH"
+    },
+    "groovyserv": {
+      "reason": "external_runtime_dependency",
+      "details": "Requires groovy in PATH"
+    },
+    "gum": {
+      "reason": "requires_project_file",
+      "details": "kordamp/gm wrapper requires Gradle/Maven/Ant project in cwd"
+    },
+    "hatch": {
+      "reason": "requires_project_file",
+      "details": "Requires Hatch project/Python env"
+    },
+    "hygen": {
+      "reason": "requires_input_args",
+      "details": "Requires generator argument"
+    },
     "ifrextractor-rs": {
       "reason": "requires_input_args",
       "details": "Requires input file path"
@@ -62,9 +298,17 @@
       "reason": "external_runtime_dependency",
       "details": "Requires JMeter installation"
     },
+    "jom": {
+      "reason": "external_runtime_dependency",
+      "details": "Requires BuildConsole / MSVC env"
+    },
     "kafka": {
       "reason": "external_runtime_dependency",
       "details": "Windows batch wrapper line length / Java"
+    },
+    "kafkio": {
+      "reason": "anti_bot_upstream",
+      "details": "Upstream returns HTML/non-archive to CI runners"
     },
     "ldmdump": {
       "reason": "requires_admin_or_disk",
@@ -85,6 +329,18 @@
     "lpac": {
       "reason": "requires_hardware_device",
       "details": "Requires PC/SC smartcard service"
+    },
+    "mariadb": {
+      "reason": "timeout_sandbox",
+      "details": "Large database server archive exceeds 240s timeout"
+    },
+    "maven4": {
+      "reason": "timeout_sandbox",
+      "details": "Large archive exceeds 240s sandbox timeout"
+    },
+    "mcpmount": {
+      "reason": "requires_input_args",
+      "details": "Requires mount subcommand"
     },
     "midicsv": {
       "reason": "requires_input_args",
@@ -114,6 +370,42 @@
       "reason": "external_runtime_dependency",
       "details": "Runtime crash in isolated aarch64-windows sandbox"
     },
+    "oracle-instant-client": {
+      "reason": "external_runtime_dependency",
+      "details": "ORACLE_HOME environment variable not set"
+    },
+    "oracle-instant-client-sdk": {
+      "reason": "external_runtime_dependency",
+      "details": "Requires ORACLE_HOME / Java oracle.ott.c.CMain"
+    },
+    "oracle-instant-client-sdk19": {
+      "reason": "external_runtime_dependency",
+      "details": "Requires ORACLE_HOME / Java oracle.ott.c.CMain"
+    },
+    "oracle-instant-client-sdk21": {
+      "reason": "external_runtime_dependency",
+      "details": "Requires ORACLE_HOME / Java oracle.ott.c.CMain"
+    },
+    "oracle-instant-client-sqlplus": {
+      "reason": "external_runtime_dependency",
+      "details": "Requires oci.dll from oracle-instant-client (-1073741515)"
+    },
+    "oracle-instant-client-sqlplus19": {
+      "reason": "external_runtime_dependency",
+      "details": "Requires oci.dll from oracle-instant-client19 (-1073741515)"
+    },
+    "oracle-instant-client-sqlplus21": {
+      "reason": "external_runtime_dependency",
+      "details": "Requires oci.dll from oracle-instant-client21 (-1073741515)"
+    },
+    "oracle-instant-client19": {
+      "reason": "external_runtime_dependency",
+      "details": "ORACLE_HOME environment variable not set"
+    },
+    "oracle-instant-client21": {
+      "reason": "external_runtime_dependency",
+      "details": "ORACLE_HOME environment variable not set"
+    },
     "overmindcli": {
       "reason": "interactive_or_timeout",
       "details": "Timeout 15s on -V in headless sandbox"
@@ -122,13 +414,33 @@
       "reason": "requires_gui_clipboard",
       "details": "Clipboard API null in headless session"
     },
+    "pciutils": {
+      "reason": "upstream_runner_tls_blocked",
+      "details": "eternallybored.org TLS/redirect blocked on runner"
+    },
+    "pcre2grep": {
+      "reason": "upstream_runner_tls_blocked",
+      "details": "rexegg.com serves altered response to GitHub runners"
+    },
+    "pcregrep": {
+      "reason": "upstream_runner_tls_blocked",
+      "details": "rexegg.com serves altered response to GitHub runners"
+    },
     "pianobar": {
       "reason": "interactive_or_timeout",
       "details": "Interactive console player (timeout 15s)"
     },
+    "pocketsphinx": {
+      "reason": "timeout_sandbox",
+      "details": "SourceForge download exceeds 240s timeout"
+    },
     "premake4": {
       "reason": "requires_project_file",
       "details": "Requires premake4.lua in cwd"
+    },
+    "prime95": {
+      "reason": "upstream_runner_tls_blocked",
+      "details": "mersenne.ca TLS/network fails on GitHub Windows runners (HTTP 200 locally)"
     },
     "proto": {
       "reason": "external_runtime_dependency",
@@ -138,6 +450,10 @@
       "reason": "requires_input_args",
       "details": "Requires target command in args"
     },
+    "psutils": {
+      "reason": "interactive_or_timeout",
+      "details": "Timeout 15s on -V probe in headless sandbox"
+    },
     "puppet-bolt": {
       "reason": "external_runtime_dependency",
       "details": "Ruby path coupling in sandbox"
@@ -145,6 +461,14 @@
     "questdb": {
       "reason": "external_runtime_dependency",
       "details": "Requires JDK/server startup"
+    },
+    "rust": {
+      "reason": "timeout_sandbox",
+      "details": "Windows probe exceeds 15s timeout"
+    },
+    "rust-msvc": {
+      "reason": "timeout_sandbox",
+      "details": "Windows probe exceeds 240s sandbox timeout"
     },
     "scallion": {
       "reason": "external_runtime_dependency",
@@ -158,13 +482,33 @@
       "reason": "requires_input_args",
       "details": "Requires URL argument"
     },
+    "skywalking-cli": {
+      "reason": "timeout_sandbox",
+      "details": "Slow download exceeds 240s timeout"
+    },
     "sndcpy": {
       "reason": "external_runtime_dependency",
       "details": "Requires adb in PATH"
     },
+    "spark": {
+      "reason": "timeout_sandbox",
+      "details": "Large Spark archive exceeds 240s timeout"
+    },
+    "spark-hadoop3": {
+      "reason": "timeout_sandbox",
+      "details": "Large Spark archive exceeds 240s timeout"
+    },
     "spark-without-hadoop": {
       "reason": "external_runtime_dependency",
       "details": "Requires Hadoop/Java env"
+    },
+    "spark3-scala2.13": {
+      "reason": "timeout_sandbox",
+      "details": "Large Spark archive exceeds 240s timeout"
+    },
+    "spark33": {
+      "reason": "timeout_sandbox",
+      "details": "Large Spark archive exceeds 240s timeout"
     },
     "srlua": {
       "reason": "requires_input_args",
@@ -177,6 +521,10 @@
     "steamcmd": {
       "reason": "interactive_or_timeout",
       "details": "Self-updating interactive console (timeout 15s)"
+    },
+    "swimfit": {
+      "reason": "requires_input_args",
+      "details": "Exits 2 with usage banner when invoked without arguments"
     },
     "tar": {
       "reason": "external_runtime_dependency",
@@ -230,317 +578,13 @@
       "reason": "external_runtime_dependency",
       "details": "Requires lua in PATH"
     },
-    "ab": {
-      "reason": "anti_bot_upstream",
-      "details": "apachelounge.com blocks CI runners with HTML challenge"
-    },
-    "apache": {
-      "reason": "anti_bot_upstream",
-      "details": "apachelounge.com blocks CI runners with HTML challenge"
-    },
-    "kafkio": {
-      "reason": "anti_bot_upstream",
-      "details": "Upstream returns HTML/non-archive to CI runners"
-    },
-    "gifsicle": {
-      "reason": "http_redirect_blocked",
-      "details": "eternallybored.org redirects https->http blocked by runner SSRF policy"
-    },
-    "gum": {
-      "reason": "requires_project_file",
-      "details": "kordamp/gm wrapper requires Gradle/Maven/Ant project in cwd"
-    },
-    "dirhash": {
-      "reason": "non_zero_copyright_banner",
-      "details": "DirHash exits -2 with help/copyright banner"
-    },
-    "clink-completions": {
-      "reason": "external_runtime_dependency",
-      "details": "Requires luacheck in PATH"
-    },
-    "connect": {
-      "reason": "requires_config_file",
-      "details": "Requires valid YAML/JSON config file"
-    },
-    "cppcryptfsctl": {
-      "reason": "non_zero_copyright_banner",
-      "details": "Windows UTF-16LE banner exits 1 without mount args"
-    },
-    "dsc": {
-      "reason": "requires_input_args",
-      "details": "dism_dsc requires operation and resource type arguments"
-    },
-    "elixir": {
-      "reason": "external_runtime_dependency",
-      "details": "Requires erl.exe (Erlang/OTP) in PATH"
-    },
-    "elixir-ls": {
-      "reason": "external_runtime_dependency",
-      "details": "Requires elixir in PATH"
-    },
-    "emitter": {
-      "reason": "requires_config_file",
-      "details": "Requires -c=<configuration path>"
-    },
-    "gdisk": {
-      "reason": "interactive_console",
-      "details": "Fails on dumb non-interactive terminal"
-    },
-    "gopass-jsonapi": {
-      "reason": "requires_config_file",
-      "details": "Requires initialized gopass password store"
-    },
-    "granted": {
-      "reason": "external_runtime_dependency",
-      "details": "Requires assumego shim in PATH"
-    },
-    "groovyserv": {
-      "reason": "external_runtime_dependency",
-      "details": "Requires groovy in PATH"
-    },
-    "hatch": {
-      "reason": "requires_project_file",
-      "details": "Requires Hatch project/Python env"
-    },
-    "hygen": {
-      "reason": "requires_input_args",
-      "details": "Requires generator argument"
-    },
-    "jom": {
-      "reason": "external_runtime_dependency",
-      "details": "Requires BuildConsole / MSVC env"
-    },
-    "mariadb": {
-      "reason": "timeout_sandbox",
-      "details": "Large database server archive exceeds 240s timeout"
-    },
-    "zeppelin": {
-      "reason": "timeout_sandbox",
-      "details": "Large server archive exceeds 240s timeout"
-    },
-    "pocketsphinx": {
-      "reason": "timeout_sandbox",
-      "details": "SourceForge download exceeds 240s timeout"
-    },
-    "busybox": {
-      "reason": "upstream_runner_tls_blocked",
-      "details": "frippery.org TLS connection fails on GitHub Actions Windows runners"
-    },
-    "busybox-lean": {
-      "reason": "upstream_runner_tls_blocked",
-      "details": "frippery.org TLS connection fails on GitHub Actions Windows runners"
-    },
-    "cuda11.2": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "spark-hadoop3": {
-      "reason": "timeout_sandbox",
-      "details": "Large Spark archive exceeds 240s timeout"
-    },
-    "spark3-scala2.13": {
-      "reason": "timeout_sandbox",
-      "details": "Large Spark archive exceeds 240s timeout"
-    },
-    "spark33": {
-      "reason": "timeout_sandbox",
-      "details": "Large Spark archive exceeds 240s timeout"
-    },
-    "spark": {
-      "reason": "timeout_sandbox",
-      "details": "Large Spark archive exceeds 240s timeout"
-    },
-    "skywalking-cli": {
-      "reason": "timeout_sandbox",
-      "details": "Slow download exceeds 240s timeout"
-    },
-    "balena-cli": {
-      "reason": "timeout_sandbox",
-      "details": "Node CLI cold start exceeds 15s probe timeout"
-    },
-    "pciutils": {
-      "reason": "upstream_runner_tls_blocked",
-      "details": "eternallybored.org TLS/redirect blocked on runner"
-    },
-    "forgejo-cli": {
-      "reason": "upstream_runner_tls_blocked",
-      "details": "codeberg.org TLS check fails on Windows runner"
-    },
-    "age-plugin-yubikey": {
-      "reason": "requires_hardware_device",
-      "details": "Requires physical YubiKey hardware"
-    },
-    "cuda10": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda11.4": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda11.6": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "flutter": {
-      "reason": "timeout_sandbox",
-      "details": "Large macOS SDK archive exceeds 240s sandbox timeout"
-    },
-    "rust": {
-      "reason": "timeout_sandbox",
-      "details": "Windows probe exceeds 15s timeout"
-    },
-    "mcpmount": {
-      "reason": "requires_input_args",
-      "details": "Requires mount subcommand"
-    },
-    "pcre2grep": {
-      "reason": "upstream_runner_tls_blocked",
-      "details": "rexegg.com serves altered response to GitHub runners"
-    },
-    "pcregrep": {
-      "reason": "upstream_runner_tls_blocked",
-      "details": "rexegg.com serves altered response to GitHub runners"
-    },
-    "cuda": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda6": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda6.0": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda6.5": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda7": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda7.0": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda7.5": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda8": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda8.0": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda9": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda9.0": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda9.1": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda9.2": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda10.0": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda10.1": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda10.2": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda11.0": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda11.3": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda11.7": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda11.8": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda12.9": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda13.0": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda13.1": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda13.2": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda13.3": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "cuda13.4": {
-      "reason": "timeout_sandbox",
-      "details": "Multi-GB CUDA installer exceeds 240s sandbox timeout"
-    },
-    "chk": {
-      "reason": "upstream_runner_tls_blocked",
-      "details": "compressme.net TLS/IP blocked on GitHub Windows runners (HTTP 200 locally)"
-    },
-    "prime95": {
-      "reason": "upstream_runner_tls_blocked",
-      "details": "mersenne.ca TLS/network fails on GitHub Windows runners (HTTP 200 locally)"
-    },
-    "dcmtk": {
-      "reason": "upstream_runner_tls_blocked",
-      "details": "dicom.offis.de TLS/network fails on GitHub Windows runners (HTTP 200 locally)"
-    },
     "zcode": {
       "reason": "timeout_sandbox",
       "details": "macOS app exceeds 240s sandbox timeout"
     },
-    "maven4": {
+    "zeppelin": {
       "reason": "timeout_sandbox",
-      "details": "Large archive exceeds 240s sandbox timeout"
-    },
-    "rust-msvc": {
-      "reason": "timeout_sandbox",
-      "details": "Windows probe exceeds 240s sandbox timeout"
-    },
-    "curd": {
-      "reason": "interactive_or_timeout",
-      "details": "Timeout 15s on -V probe in headless sandbox"
-    },
-    "psutils": {
-      "reason": "interactive_or_timeout",
-      "details": "Timeout 15s on -V probe in headless sandbox"
-    },
-    "swimfit": {
-      "reason": "requires_input_args",
-      "details": "Exits 2 with usage banner when invoked without arguments"
+      "details": "Large server archive exceeds 240s timeout"
     }
   }
 }
