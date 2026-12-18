@@ -547,13 +547,13 @@ def _extract_dmg(archive_file: Path, extract_dir: Path, tmp_path: Path) -> bool:
             text=True,
             encoding="utf-8",
             errors="replace",
-            timeout=240,
+            timeout=360,
         )
         if p_ouch.returncode == 0 and any(f.is_file() for f in extract_dir.rglob("*")):
             return False
 
     if shutil.which("7z") and archive_file.stat().st_size < 200 * 1024 * 1024:
-        p7z = subprocess.run(["7z", "x", str(archive_file), f"-o{extract_dir}", "-y"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240)
+        p7z = subprocess.run(["7z", "x", str(archive_file), f"-o{extract_dir}", "-y"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=360)
         if p7z.returncode == 0 and any(f.is_file() for f in extract_dir.rglob("*")):
             return False
 
@@ -661,7 +661,7 @@ def _uncompress_archive(
                     text=True,
                     encoding="utf-8",
                     errors="replace",
-                    timeout=240,
+                    timeout=360,
                 )
                 if p_ouch.returncode == 0 and any(f.is_file() for f in extract_dir.rglob("*")):
                     _audit_extracted_symlinks(extract_dir)
@@ -671,7 +671,7 @@ def _uncompress_archive(
                 if p_ouch.returncode != 0:
                     print(f"  [i] Extraction ouch non applicable ({p_ouch.stderr.strip()[:120]}), repli natif...")
             except subprocess.TimeoutExpired:
-                print("  [i] Extraction ouch expirée après 240s, repli natif/7z...")
+                print("  [i] Extraction ouch expirée après 360s, repli natif/7z...")
 
         # Repli natif (bootstrap ouch, ZIP GoReleaser '.' ou format non pris en charge par ouch)
         if is_zip:
@@ -681,7 +681,7 @@ def _uncompress_archive(
             except NotImplementedError:
                 if shutil.which("7z"):
                     _precheck_external_archive(archive_file, extract_dir, ouch_bin=None)
-                    subprocess.run(["7z", "x", str(archive_file), f"-o{extract_dir}", "-y"], check=True, capture_output=True, timeout=240)
+                    subprocess.run(["7z", "x", str(archive_file), f"-o{extract_dir}", "-y"], check=True, capture_output=True, timeout=360)
                     _audit_extracted_symlinks(extract_dir)
                     return True, False
                 raise
@@ -716,7 +716,7 @@ def _uncompress_archive(
             return True, False
         if shutil.which("7z"):
             _precheck_external_archive(archive_file, extract_dir, ouch_bin=None)
-            p7z = subprocess.run(["7z", "x", str(archive_file), f"-o{extract_dir}", "-y"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240)
+            p7z = subprocess.run(["7z", "x", str(archive_file), f"-o{extract_dir}", "-y"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=360)
             if p7z.returncode == 0:
                 _audit_extracted_symlinks(extract_dir)
                 return True, False

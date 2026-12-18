@@ -198,7 +198,7 @@ def run_os_batch(
     target_key: str,
     validate_script: Path,
     out_report: Path,
-    per_pkg_timeout: int = 240,
+    per_pkg_timeout: int = 360,
 ) -> Dict[str, Any]:
     """Exécute tous les paquets compatibles avec target_key sans stopper sur échec."""
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
