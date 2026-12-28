@@ -308,9 +308,9 @@ jobs:
             exit 1
           fi
           python3 - <<'PY'
-          import json, os, urllib.request
+          import json, os, sys, time, urllib.error, urllib.request
           url = f"https://api.github.com/repos/{os.environ['REPO_FULL']}/actions/workflows/batch-audit-packages.yml/dispatches"
-          body = {
+          body = json.dumps({
               "ref": os.environ["REF_NAME"],
               "inputs": {
                   "packages": os.environ["PACKAGES_IN"],
@@ -318,18 +318,30 @@ jobs:
                   "offset": str(os.environ["NEXT_OFFSET"]),
                   "batch_size": str(os.environ["BATCH_SIZE"]),
               },
+          }).encode("utf-8")
+          headers = {
+              "Accept": "application/vnd.github+json",
+              "Authorization": f"Bearer {os.environ['DISPATCH_TOKEN']}",
+              "User-Agent": "Erable-CI-Runner/1.0",
+              "Content-Type": "application/json",
           }
-          req = urllib.request.Request(
-              url,
-              data=json.dumps(body).encode("utf-8"),
-              method="POST",
-              headers={
-                  "Accept": "application/vnd.github+json",
-                  "Authorization": f"Bearer {os.environ['DISPATCH_TOKEN']}",
-                  "User-Agent": "Erable-CI-Runner/1.0",
-                  "Content-Type": "application/json",
-              },
-          )
-          with urllib.request.urlopen(req, timeout=20) as resp:
-              print(f"[+] Batch suivant déclenché (offset={os.environ['NEXT_OFFSET']}, HTTP {resp.status}).")
+          delays = (5, 15, 30)
+          last_err = None
+          for attempt in range(len(delays) + 1):
+              try:
+                  req = urllib.request.Request(url, data=body, method="POST", headers=headers)
+                  with urllib.request.urlopen(req, timeout=20) as resp:
+                      print(f"[+] Batch suivant déclenché (offset={os.environ['NEXT_OFFSET']}, HTTP {resp.status}, tentative {attempt + 1}).")
+                      sys.exit(0)
+              except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError) as exc:
+                  last_err = exc
+                  if isinstance(exc, urllib.error.HTTPError) and exc.code in (400, 401, 403, 404, 422):
+                      print(f"[ERREUR] Dispatch refusé définitivement (HTTP {exc.code}) : {exc}", file=sys.stderr)
+                      sys.exit(1)
+                  if attempt < len(delays):
+                      wait_s = delays[attempt]
+                      print(f"[WARN] Échec dispatch (tentative {attempt + 1}) : {exc} — retry dans {wait_s}s...", file=sys.stderr)
+                      time.sleep(wait_s)
+          print(f"[ERREUR] Dispatch échoué après {len(delays) + 1} tentatives : {last_err}", file=sys.stderr)
+          sys.exit(1)
           PY

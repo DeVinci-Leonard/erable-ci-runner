@@ -297,6 +297,51 @@ class TestRunnerSecurityAndExtraction(unittest.TestCase):
             mock_sha.return_value.hexdigest.return_value = "0" * 64
             self.assertTrue(validate.run_test_for_current_os(pkg_dir))
 
+    def test_skip_sandbox_probe_works_without_enforce_manifest(self) -> None:
+        import platform
+
+        pkg_dir = self.tmp / "pkg_skip"
+        pkg_dir.mkdir(parents=True)
+        (pkg_dir / "package.toml").write_text(
+            'name = "demo-skip"\nversion = "1.0.0"\ncategory = "cli"\n',
+            encoding="utf-8",
+        )
+        arch = "aarch64" if platform.machine().lower() in ("arm64", "aarch64") else "x86_64"
+        sys_name = platform.system().lower()
+        sys_name = "macos" if sys_name == "darwin" else sys_name
+        tkey = f"{arch}-{sys_name}"
+        (pkg_dir / "targets.toml").write_text(
+            f'[targets.{tkey}]\nurl = "https://example.org/demo.zip"\nsha256 = "{"0" * 64}"\nbinary = "demo.exe"\n',
+            encoding="utf-8",
+        )
+
+        def fake_uncompress(**kwargs: object) -> tuple[bool, bool]:
+            ext_dir = Path(str(kwargs["extract_dir"]))
+            ext_dir.mkdir(parents=True, exist_ok=True)
+            (ext_dir / "demo.exe").write_bytes(b"MZ" + b"\x00" * 64)
+            return True, False
+
+        with (
+            mock.patch.dict(validate.os.environ, {"SKIP_SANDBOX_PROBE": "1"}, clear=False),
+            mock.patch("validate.urllib.request.build_opener") as mock_opener,
+            mock.patch("validate._uncompress_archive", side_effect=fake_uncompress),
+            mock.patch("validate.verify_windows_pe_arch", return_value=(True, "OK")),
+            mock.patch("validate._run_bounded_command", side_effect=AssertionError("probe must be skipped")),
+            mock.patch("validate._run_lifecycle_hook", return_value=True),
+            mock.patch("validate.hashlib.sha256") as mock_sha,
+        ):
+            validate.os.environ.pop("AUDIT_ENFORCE_MANIFEST_PROBES", None)
+            resp = mock.MagicMock()
+            resp.__enter__.return_value = resp
+            resp.read.side_effect = [b"PK\x03\x04", b""]
+            mock_opener.return_value.open.return_value = resp
+            mock_sha.return_value.hexdigest.return_value = "0" * 64
+            self.assertTrue(validate.run_test_for_current_os(pkg_dir))
+
+    def test_disallowed_extensions_includes_core_set(self) -> None:
+        required = {".vsix", ".flatpak", ".pkg", ".spdx.json", ".sha256", ".sig", ".asc", ".psm1"}
+        self.assertTrue(required.issubset(set(validate.DISALLOWED_ARTIFACT_EXTENSIONS)))
+
 
 if __name__ == "__main__":
     unittest.main()
