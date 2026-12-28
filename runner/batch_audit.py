@@ -104,7 +104,8 @@ def discover_packages(
                 t_doc = tomllib.loads(targets_file.read_text(encoding="utf-8")).get("targets", {})
                 p_doc = tomllib.loads(pkg_toml.read_text(encoding="utf-8"))
                 pkg_meta = p_doc.get("package", p_doc)
-            except Exception:
+            except Exception as exc:
+                print(f"[WARN] Manifeste ignoré ({pkg_dir}): {exc}", file=sys.stderr)
                 continue
 
             if not isinstance(t_doc, dict):
@@ -121,8 +122,8 @@ def discover_packages(
                     v_doc = tomllib.loads(ver_file.read_text(encoding="utf-8"))
                     chk_version = str(v_doc.get("check_version") or "").strip()
                     chk_help = str(v_doc.get("check_help") or "").strip()
-                except Exception:
-                    pass
+                except Exception as exc:
+                    print(f"[WARN] verification.toml invalide ({ver_file}): {exc}", file=sys.stderr)
 
             entries.append(
                 {

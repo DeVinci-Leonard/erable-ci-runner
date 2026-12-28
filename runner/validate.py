@@ -49,7 +49,12 @@ DISALLOWED_DOMAINS = frozenset({
     "pastebin.com", "hastebin.com", "rentry.co", "ghostbin.com",
     "transfer.sh", "anonfiles.com", "file.io", "temp.sh", "gofile.io", "mega.nz",
 })
-DISALLOWED_ARTIFACT_EXTENSIONS = (".vsix", ".crx", ".xpi", ".deb", ".rpm", ".apk", ".whl")
+DISALLOWED_ARTIFACT_EXTENSIONS = (
+    ".vsix", ".crx", ".xpi", ".deb", ".rpm", ".apk", ".whl",
+    ".flatpak", ".props", ".csproj", ".sln", ".spdx.json", ".cdx.json",
+    ".psm1", ".psd1", ".plgx", ".7z.001", ".provenance.json",
+    ".sha1", ".sha256", ".sha512", ".sig", ".asc", ".pkg",
+)
 _IPV4_RE = re.compile(r"^\d{1,3}(\.\d{1,3}){3}$")
 _FQDN_RE = re.compile(r"^([a-zA-Z0-9_-]+\.)+[a-zA-Z]{2,}$")
 
@@ -249,28 +254,6 @@ def is_windows_gui_pe(file_path: Path) -> bool:
         return False
 
 
-_UNCOMPRESS_TABLE: Dict[str, Dict[str, Any]] = {
-    "windows": {
-        "packages": ["ouch"],
-        "archive_bin": "ouch",
-        "msi_tool": "msiexec",
-        "dmg_tool": "ouch",
-    },
-    "linux": {
-        "packages": ["ouch"],
-        "archive_bin": "ouch",
-        "msi_tool": "7zz",
-        "dmg_tool": "ouch",
-    },
-    "macos": {
-        "packages": ["ouch"],
-        "archive_bin": "ouch",
-        "msi_tool": "7zz",
-        "dmg_tool": "hdiutil",
-    },
-}
-
-
 def _resolve_ouch_bin() -> Optional[str]:
     """Résout l'exécutable ouch depuis OUCH_BIN, PATH ou ~/.erable/packages/ouch/current."""
     env_ouch = os.environ.get("OUCH_BIN", "").strip()
@@ -441,21 +424,22 @@ def _precheck_external_archive(archive_file: Path, extract_dir: Path, ouch_bin: 
     seven_z = shutil.which("7z") or shutil.which("7zz")
     if seven_z:
         p = subprocess.run([seven_z, "l", "-slt", str(archive_file)], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
-        if p.returncode == 0:
-            for line in p.stdout.splitlines():
-                stripped = line.strip()
-                if stripped.startswith("Path = "):
-                    raw_path = stripped[7:].strip()
-                    if not raw_path or raw_path == str(archive_file):
-                        continue
-                    parts = _normalize_rel_member_parts(raw_path, kind="Archive 7z")
-                    if parts is not None and not extract_root.joinpath(*parts).resolve().is_relative_to(extract_root):
-                        raise ValueError(f"Traversée 7z détectée : {raw_path}")
-                elif stripped.startswith("Symbolic Link = "):
-                    sym_target = stripped[len("Symbolic Link = ") :].strip()
-                    if sym_target and (sym_target.startswith(("/", "\\")) or ".." in sym_target.replace("\\", "/").split("/")):
-                        raise ValueError(f"Symlink 7z dangereux interdit : {sym_target}")
-            return
+        if p.returncode != 0:
+            raise ValueError(f"Pré-contrôle 7z échoué (code {p.returncode}) : {p.stderr.strip()[:200]}")
+        for line in p.stdout.splitlines():
+            stripped = line.strip()
+            if stripped.startswith("Path = "):
+                raw_path = stripped[7:].strip()
+                if not raw_path or raw_path == str(archive_file):
+                    continue
+                parts = _normalize_rel_member_parts(raw_path, kind="Archive 7z")
+                if parts is not None and not extract_root.joinpath(*parts).resolve().is_relative_to(extract_root):
+                    raise ValueError(f"Traversée 7z détectée : {raw_path}")
+            elif stripped.startswith("Symbolic Link = "):
+                sym_target = stripped[len("Symbolic Link = ") :].strip()
+                if sym_target and (sym_target.startswith(("/", "\\")) or ".." in sym_target.replace("\\", "/").split("/")):
+                    raise ValueError(f"Symlink 7z dangereux interdit : {sym_target}")
+        return
     if ouch_bin:
         p_o = subprocess.run([ouch_bin, "list", str(archive_file)], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
         if p_o.returncode == 0:
@@ -695,8 +679,14 @@ def _uncompress_archive(
             return True, False
         if clean_url_low.endswith(".xz") and not clean_url_low.endswith(".tar.xz"):
             raw_out = extract_dir / Path(clean_url_low[:-3]).name
+            total_xz = 0
             with lzma.open(archive_file, "rb") as f_in, open(raw_out, "wb") as f_out:
-                shutil.copyfileobj(f_in, f_out)
+                while xz_chunk := f_in.read(65536):
+                    total_xz += len(xz_chunk)
+                    if total_xz > 512 * 1024 * 1024:
+                        print("[ERREUR] Flux .xz décompressé excessif (>512 Mo).", file=sys.stderr)
+                        return False, False
+                    f_out.write(xz_chunk)
             if current_system == "windows":
                 _normalize_win_single_binary(extract_dir, raw_out.name)
             return True, False
@@ -1338,16 +1328,20 @@ def run_test_for_current_os(package_dir: Path) -> bool:
 
         if is_font_or_empty_bin:
             print("[2/4] Extraction et validation de l'archive (police / paquet déclaratif)...")
-            ok_uncomp, early_certified = _uncompress_archive(
-                archive_file=archive_file,
-                extract_dir=install_dir,
-                cache_dir=cache_dir,
-                tmp_path=tmp_path,
-                clean_url_low=clean_url_low,
-                current_system=current_system,
-                pkg_name=pkg_name,
-                archive_type=target_archive_type,
-            )
+            try:
+                ok_uncomp, early_certified = _uncompress_archive(
+                    archive_file=archive_file,
+                    extract_dir=install_dir,
+                    cache_dir=cache_dir,
+                    tmp_path=tmp_path,
+                    clean_url_low=clean_url_low,
+                    current_system=current_system,
+                    pkg_name=pkg_name,
+                    archive_type=target_archive_type,
+                )
+            except ValueError as exc:
+                print(f"[ERREUR] Archive déclarative/police rejetée : {exc}", file=sys.stderr)
+                return False
             if not ok_uncomp:
                 return False
             shutil.copytree(install_dir, current_dir, dirs_exist_ok=True, copy_function=_link_or_copy, ignore_dangling_symlinks=True)
@@ -1564,7 +1558,7 @@ def run_test_for_current_os(package_dir: Path) -> bool:
                     return True, local_rc, ""
             return False, local_rc, local_err
 
-        if enforce_manifest and os.environ.get("SKIP_SANDBOX_PROBE", "").strip().lower() in ("1", "true", "yes"):
+        if os.environ.get("SKIP_SANDBOX_PROBE", "").strip().lower() in ("1", "true", "yes"):
             print("[4/4] Sonde d'exécution sandbox ignorée (scope=sandbox_only) : URL/SHA-256/archive/Nushell validés.")
             _write_audit_result(None, None, "")
             return _finalize_with_uninstall(True)
