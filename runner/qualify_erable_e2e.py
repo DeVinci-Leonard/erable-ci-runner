@@ -123,7 +123,11 @@ def main() -> int:
         tag = "PASS KO" if ok else "FAIL KO"
         print(f"  [{tag}] {label} (rc={proc.returncode})")
 
-    with tempfile.TemporaryDirectory(prefix="erable_e2e_") as tmp:
+    # Placer ERABLE_ROOT de test sous $HOME pour respecter le garde-fou anti-LPE
+    # (task-verify-erable-root-acls refuse les racines hors $HOME non détenues par root/SYSTEM).
+    base_tmp = Path.home() / ".erable_e2e_tmp"
+    base_tmp.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="run_", dir=str(base_tmp)) as tmp:
         t = Path(tmp)
         root = t / "erable_root"
         for sub in ("bin", "buckets", "cache", "packages", "tools"):
@@ -226,10 +230,16 @@ def main() -> int:
 
             sub_cwd = t / "caller_subdir"
             sub_cwd.mkdir()
-            r_shim = subprocess.run([str(root / "bin" / shim_name)], cwd=str(sub_cwd), capture_output=True, text=True)
-            cwd_ok = r_shim.returncode == 0 and str(sub_cwd).lower() in r_shim.stdout.lower()
-            results.append(("trampoline preserve CWD", "CWD=caller_subdir", r_shim.stdout.strip() or r_shim.stderr.strip(), cwd_ok))
-            print(f"  [{'PASS OK' if cwd_ok else 'FAIL OK'}] trampoline preserve CWD ({r_shim.stdout.strip()})")
+            shim_path = root / "bin" / shim_name
+            if shim_path.exists():
+                r_shim = subprocess.run([str(shim_path)], cwd=str(sub_cwd), capture_output=True, text=True)
+                cwd_ok = r_shim.returncode == 0 and str(sub_cwd).lower() in r_shim.stdout.lower()
+                detail_cwd = r_shim.stdout.strip() or r_shim.stderr.strip()
+            else:
+                cwd_ok = False
+                detail_cwd = f"shim absent: {shim_path}"
+            results.append(("trampoline preserve CWD", "CWD=caller_subdir", detail_cwd, cwd_ok))
+            print(f"  [{'PASS OK' if cwd_ok else 'FAIL OK'}] trampoline preserve CWD ({detail_cwd})")
 
             # 5. List, Outdated, Upgrade, Switch, Rollback, Prune
             check_ok("list", run_e(["list"], env))
