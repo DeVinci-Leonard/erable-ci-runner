@@ -472,11 +472,14 @@ jobs:
             echo "E2E_PY=.venv-e2e/bin/python" >> "$GITHUB_ENV"
           fi
 
-      - name: Exécuter la qualification E2E complète (38 scénarios OK/KO)
+      - name: Exécuter la qualification E2E complète (42 scénarios OK/KO)
         shell: bash
         env:
           TRAMP_FILE: ${{ matrix.tramp_file }}
         run: |
+          if [ -d "/c/Windows/System32" ]; then
+            export PATH="/c/Windows/System32:$PATH"
+          fi
           chmod +x "tramp_dist/${TRAMP_FILE}" 2>/dev/null || true
           "$E2E_PY" ci-runner/runner/qualify_erable_e2e.py \
             --core-dir core \
