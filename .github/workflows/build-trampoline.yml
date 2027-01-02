@@ -449,7 +449,8 @@ jobs:
             URL="https://github.com/nushell/nushell/releases/download/${NU_VER}/${ARC}"
             curl -sSLf "$URL" -o "$NU_DIR/$ARC"
             if [[ "$ARC" == *.zip ]]; then
-              tar -xf "$NU_DIR/$ARC" -C "$NU_DIR"
+              PY_BIN="$(command -v python3 >/dev/null 2>&1 && python3 --version >/dev/null 2>&1 && echo python3 || echo python)"
+              "$PY_BIN" -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$NU_DIR/$ARC" "$NU_DIR"
             else
               tar -xzf "$NU_DIR/$ARC" -C "$NU_DIR" --strip-components=1
             fi
