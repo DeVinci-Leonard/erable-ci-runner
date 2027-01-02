@@ -351,3 +351,133 @@ jobs:
           name: trampoline-checksums
           path: checksums/SHA256SUMS
           retention-days: 7
+
+  qualify-e2e:
+    name: Qualify E2E (${{ matrix.os }} - ${{ matrix.name }})
+    needs: [build]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: Windows x86_64
+            target_name: windows-x86_64
+            tramp_file: trampoline-x86_64-windows.exe
+            nu_asset: x86_64-pc-windows-msvc.zip
+            nu_bin: nu.exe
+          - os: windows-11-vs2026-arm
+            name: Windows ARM64
+            target_name: windows-aarch64
+            tramp_file: trampoline-aarch64-windows.exe
+            nu_asset: aarch64-pc-windows-msvc.zip
+            nu_bin: nu.exe
+          - os: ubuntu-latest
+            name: Linux x86_64
+            target_name: linux-x86_64
+            tramp_file: trampoline-x86_64-linux
+            nu_asset: x86_64-unknown-linux-musl.tar.gz
+            nu_bin: nu
+          - os: ubuntu-26.04-arm
+            name: Linux ARM64
+            target_name: linux-aarch64
+            tramp_file: trampoline-aarch64-linux
+            nu_asset: aarch64-unknown-linux-musl.tar.gz
+            nu_bin: nu
+          - os: macos-latest
+            name: macOS Apple Silicon (ARM64)
+            target_name: macos-aarch64
+            tramp_file: trampoline-aarch64-macos
+            nu_asset: aarch64-apple-darwin.tar.gz
+            nu_bin: nu
+          - os: macos-26-intel
+            name: macOS Intel (x86_64)
+            target_name: macos-x86_64
+            tramp_file: trampoline-x86_64-macos
+            nu_asset: x86_64-apple-darwin.tar.gz
+            nu_bin: nu
+
+    steps:
+      - name: Identifier la référence Git Érable Core
+        shell: bash
+        env:
+          INPUT_REF: ${{ github.event.client_payload.ref || 'main' }}
+        run: |
+          if [[ ! "$INPUT_REF" =~ ^[A-Za-z0-9._/][A-Za-z0-9._/-]*$ ]] || [[ "$INPUT_REF" == *".."* ]]; then
+            echo "Référence Git invalide : $INPUT_REF" >&2
+            exit 1
+          fi
+          echo "GIT_REF=$INPUT_REF" >> "$GITHUB_ENV"
+
+      - name: Récupérer qualify_erable_e2e.py (erable-ci-runner)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          path: ci-runner
+          sparse-checkout: runner/qualify_erable_e2e.py
+
+      - name: Cloner Érable Core (moteur & _index_nuon.py)
+        shell: bash
+        run: |
+          git clone --depth 1 --branch "$GIT_REF" -- https://gitlab.com/cortexa/native-application-ai/erable/core.git core
+
+      - name: Télécharger l'artefact trampoline compilé
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: trampoline-${{ matrix.target_name }}
+          path: tramp_dist
+
+      - name: Cache Nushell
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/erable-nu-cache
+          key: erable-nu-${{ matrix.target_name }}-${{ github.event.client_payload.nu_version || '0.117.0' }}
+
+      - name: Installer Nushell (${{ matrix.target_name }})
+        shell: bash
+        env:
+          NU_VER: ${{ github.event.client_payload.nu_version || '0.117.0' }}
+          NU_ASSET_SUFFIX: ${{ matrix.nu_asset }}
+          NU_BIN_NAME: ${{ matrix.nu_bin }}
+          NU_DIR: ${{ runner.temp }}/erable-nu-cache
+        run: |
+          mkdir -p "$NU_DIR"
+          if [ ! -f "$NU_DIR/$NU_BIN_NAME" ]; then
+            ARC="nu-${NU_VER}-${NU_ASSET_SUFFIX}"
+            URL="https://github.com/nushell/nushell/releases/download/${NU_VER}/${ARC}"
+            curl -sSLf "$URL" -o "$NU_DIR/$ARC"
+            if [[ "$ARC" == *.zip ]]; then
+              tar -xf "$NU_DIR/$ARC" -C "$NU_DIR"
+            else
+              tar -xzf "$NU_DIR/$ARC" -C "$NU_DIR" --strip-components=1
+            fi
+            rm -f "$NU_DIR/$ARC"
+            chmod +x "$NU_DIR/$NU_BIN_NAME" 2>/dev/null || true
+          fi
+          echo "NU_BIN=$NU_DIR/$NU_BIN_NAME" >> "$GITHUB_ENV"
+
+      - name: Installer cryptography (venv isolé)
+        shell: bash
+        run: |
+          PY_BIN="$(command -v python3 >/dev/null 2>&1 && python3 --version >/dev/null 2>&1 && echo python3 || echo python)"
+          "$PY_BIN" -m venv .venv-e2e
+          if [ -x ".venv-e2e/Scripts/python.exe" ]; then
+            .venv-e2e/Scripts/pip.exe install -q cryptography
+            echo "E2E_PY=.venv-e2e/Scripts/python.exe" >> "$GITHUB_ENV"
+          else
+            .venv-e2e/bin/pip install -q cryptography
+            echo "E2E_PY=.venv-e2e/bin/python" >> "$GITHUB_ENV"
+          fi
+
+      - name: Exécuter la qualification E2E complète (38 scénarios OK/KO)
+        shell: bash
+        env:
+          TRAMP_FILE: ${{ matrix.tramp_file }}
+        run: |
+          chmod +x "tramp_dist/${TRAMP_FILE}" 2>/dev/null || true
+          "$E2E_PY" ci-runner/runner/qualify_erable_e2e.py \
+            --core-dir core \
+            --nu-bin "$NU_BIN" \
+            --trampoline-bin "tramp_dist/${TRAMP_FILE}"
